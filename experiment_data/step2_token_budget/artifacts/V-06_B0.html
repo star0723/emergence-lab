@@ -1,0 +1,218 @@
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TCP 三次握手 · 丢包重传</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #0d1b2a; display: flex; justify-content: center; align-items: center; min-height: 100vh; font-family: 'Segoe UI', system-ui, sans-serif; }
+        .card { background: #1b2a41; border-radius: 24px; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); }
+        svg { display: block; width: 900px; max-width: 100%; height: auto; }
+        .label { fill: #e0e6ed; font-size: 13px; font-weight: 500; }
+        .sub { fill: #8ea9c1; font-size: 11px; }
+        .packet { fill: #f5d742; font-size: 11px; font-weight: bold; text-anchor: middle; }
+        .seq { fill: #dbeafe; font-size: 10px; text-anchor: middle; font-family: monospace; }
+        .line { stroke: #4b6a8b; stroke-width: 1.5; stroke-dasharray: 4 4; }
+        .est { fill: #7ef0ba; font-weight: bold; font-size: 14px; }
+        .step-txt { fill: #b8d4f0; font-size: 12px; font-weight: bold; letter-spacing: 0.5px; }
+    </style>
+</head>
+<body>
+<div class="card">
+<svg viewBox="0 0 900 540" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+        <g id="packet-syn">
+            <rect x="-18" y="-9" width="36" height="18" rx="4" fill="#f0b429" stroke="#1f2a3a" stroke-width="1.2"/>
+            <text class="packet" y="3">SYN</text>
+        </g>
+        <g id="packet-synack">
+            <rect x="-26" y="-9" width="52" height="18" rx="4" fill="#3b9e6d" stroke="#1f2a3a" stroke-width="1.2"/>
+            <text class="packet" y="3" fill="#0b2b1a">SYN-ACK</text>
+        </g>
+        <g id="packet-ack">
+            <rect x="-20" y="-9" width="40" height="18" rx="4" fill="#4f8bc9" stroke="#1f2a3a" stroke-width="1.2"/>
+            <text class="packet" y="3" fill="#eef6ff">ACK</text>
+        </g>
+        <g id="retransmit-badge">
+            <circle r="10" fill="#d64545" opacity="0.9"/>
+            <text y="3" font-size="9" fill="white" text-anchor="middle" font-weight="bold">↻</text>
+        </g>
+    </defs>
+
+    <rect x="20" y="40" width="200" height="420" rx="12" fill="#142433" opacity="0.6"/>
+    <rect x="680" y="40" width="200" height="420" rx="12" fill="#142433" opacity="0.6"/>
+    <text class="label" x="120" y="70" text-anchor="middle" font-size="15" fill="#bcd4e6">客户端</text>
+    <text class="label" x="780" y="70" text-anchor="middle" font-size="15" fill="#bcd4e6">服务端</text>
+    <text class="sub" x="450" y="70" text-anchor="middle" fill="#5f7f9a">网络链路 (丢包点)</text>
+
+    <line x1="220" y1="180" x2="680" y2="180" class="line"/>
+    <line x1="220" y1="280" x2="680" y2="280" class="line"/>
+    <line x1="220" y1="380" x2="680" y2="380" class="line"/>
+
+    <circle cx="220" cy="180" r="14" fill="#3a5f7a" stroke="#8bb8d6" stroke-width="2"/>
+    <circle cx="680" cy="180" r="14" fill="#3a5f7a" stroke="#8bb8d6" stroke-width="2"/>
+    <circle cx="220" cy="280" r="14" fill="#3a5f7a" stroke="#8bb8d6" stroke-width="2"/>
+    <circle cx="680" cy="280" r="14" fill="#3a5f7a" stroke="#8bb8d6" stroke-width="2"/>
+    <circle cx="220" cy="380" r="14" fill="#3a5f7a" stroke="#8bb8d6" stroke-width="2"/>
+    <circle cx="680" cy="380" r="14" fill="#3a5f7a" stroke="#8bb8d6" stroke-width="2"/>
+
+    <text class="sub" x="220" y="170" text-anchor="middle">A</text>
+    <text class="sub" x="680" y="170" text-anchor="middle">B</text>
+    <text class="sub" x="220" y="270" text-anchor="middle">A</text>
+    <text class="sub" x="680" y="270" text-anchor="middle">B</text>
+    <text class="sub" x="220" y="370" text-anchor="middle">A</text>
+    <text class="sub" x="680" y="370" text-anchor="middle">B</text>
+
+    <text class="step-txt" x="450" y="110" text-anchor="middle" opacity="0">
+        STEP 1: SYN (seq=100)
+        <animate attributeName="opacity" values="0;0;1;1;0;0;0;0;0;0" dur="12s" repeatCount="indefinite" keyTimes="0;0.05;0.1;0.2;0.25;0.3;0.6;0.7;0.9;1"/>
+    </text>
+    <text class="step-txt" x="450" y="110" text-anchor="middle" opacity="0">
+        STEP 2: SYN-ACK (ack=101)
+        <animate attributeName="opacity" values="0;0;0;0;1;1;0;0;0;0" dur="12s" repeatCount="indefinite" keyTimes="0;0.2;0.25;0.3;0.35;0.45;0.5;0.6;0.9;1"/>
+    </text>
+    <text class="step-txt" x="450" y="110" text-anchor="middle" opacity="0">
+        STEP 3: ACK (seq=101)
+        <animate attributeName="opacity" values="0;0;0;0;0;0;1;1;0;0" dur="12s" repeatCount="indefinite" keyTimes="0;0.45;0.5;0.55;0.6;0.65;0.7;0.75;0.85;1"/>
+    </text>
+    <text class="step-txt" x="450" y="110" text-anchor="middle" fill="#f0a0a0" opacity="0">
+        ⚠ 丢包! (SYN丢失)
+        <animate attributeName="opacity" values="0;0;0;0;0;0;0;0;1;1" dur="12s" repeatCount="indefinite" keyTimes="0;0.5;0.55;0.6;0.65;0.7;0.75;0.8;0.82;0.9"/>
+    </text>
+    <text class="step-txt" x="450" y="110" text-anchor="middle" fill="#7ef0ba" opacity="0">
+        ↻ 超时重传 SYN (seq=200)
+        <animate attributeName="opacity" values="0;0;0;0;0;0;0;0;0;1" dur="12s" repeatCount="indefinite" keyTimes="0;0.7;0.75;0.8;0.85;0.9;0.95;0.98;0.99;1"/>
+    </text>
+
+    <path id="p1" d="M220,180 L680,180" fill="none" stroke="none"/>
+    <path id="p2" d="M680,180 L220,180" fill="none" stroke="none"/>
+    <path id="p3" d="M220,280 L680,280" fill="none" stroke="none"/>
+    <path id="p4" d="M220,380 L450,380" fill="none" stroke="none"/>
+    <path id="p5" d="M220,380 L680,380" fill="none" stroke="none"/>
+    <path id="p6" d="M680,380 L220,380" fill="none" stroke="none"/>
+
+    <g>
+        <use href="#packet-syn" x="0" y="0">
+            <animateMotion dur="12s" repeatCount="indefinite" keyPoints="0;0;1;1;0;0;0;0;0;0" keyTimes="0;0.05;0.15;0.2;0.25;0.3;0.6;0.7;0.9;1" calcMode="linear">
+                <mpath href="#p1"/>
+            </animateMotion>
+        </use>
+        <text class="seq" x="0" y="-14">
+            <animateMotion dur="12s" repeatCount="indefinite" keyPoints="0;0;1;1;0;0;0;0;0;0" keyTimes="0;0.05;0.15;0.2;0.25;0.3;0.6;0.7;0.9;1" calcMode="linear">
+                <mpath href="#p1"/>
+            </animateMotion>
+            seq=100
+        </text>
+    </g>
+
+    <g>
+        <use href="#packet-synack" x="0" y="0">
+            <animateMotion dur="12s" repeatCount="indefinite" keyPoints="0;0;0;0;1;1;0;0;0;0" keyTimes="0;0.2;0.25;0.3;0.35;0.45;0.5;0.6;0.9;1" calcMode="linear">
+                <mpath href="#p2"/>
+            </animateMotion>
+        </use>
+        <text class="seq" x="0" y="-14">
+            <animateMotion dur="12s" repeatCount="indefinite" keyPoints="0;0;0;0;1;1;0;0;0;0" keyTimes="0;0.2;0.25;0.3;0.35;0.45;0.5;0.6;0.9;1" calcMode="linear">
+                <mpath href="#p2"/>
+            </animateMotion>
+            ack=101
+        </text>
+    </g>
+
+    <g>
+        <use href="#packet-ack" x="0" y="0">
+            <animateMotion dur="12s" repeatCount="indefinite" keyPoints="0;0;0;0;0;0;1;1;0;0" keyTimes="0;0.45;0.5;0.55;0.6;0.65;0.7;0.75;0.85;1" calcMode="linear">
+                <mpath href="#p3"/>
+            </animateMotion>
+        </use>
+        <text class="seq" x="0" y="-14">
+            <animateMotion dur="12s" repeatCount="indefinite" keyPoints="0;0;0;0;0;0;1;1;0;0" keyTimes="0;0.45;0.5;0.55;0.6;0.65;0.7;0.75;0.85;1" calcMode="linear">
+                <mpath href="#p3"/>
+            </animateMotion>
+            seq=101
+        </text>
+    </g>
+
+    <g>
+        <use href="#packet-syn" x="0" y="0" opacity="0">
+            <animate attributeName="opacity" values="0;0;0;0;0;0;1;1;0;0" dur="12s" repeatCount="indefinite" keyTimes="0;0.5;0.55;0.6;0.65;0.7;0.72;0.78;0.82;1"/>
+            <animateMotion dur="12s" repeatCount="indefinite" keyPoints="0;0;0;0;0;0;0;0.5;0.5;0" keyTimes="0;0.5;0.55;0.6;0.65;0.7;0.72;0.78;0.82;1" calcMode="linear">
+                <mpath href="#p4"/>
+            </animateMotion>
+        </use>
+        <text class="seq" x="0" y="-14" opacity="0">
+            <animate attributeName="opacity" values="0;0;0;0;0;0;1;1;0;0" dur="12s" repeatCount="indefinite" keyTimes="0;0.5;0.55;0.6;0.65;0.7;0.72;0.78;0.82;1"/>
+            <animateMotion dur="12s" repeatCount="indefinite" keyPoints="0;0;0;0;0;0;0;0.5;0.5;0" keyTimes="0;0.5;0.55;0.6;0.65;0.7;0.72;0.78;0.82;1" calcMode="linear">
+                <mpath href="#p4"/>
+            </animateMotion>
+            seq=200 (丢失)
+        </text>
+        <g opacity="0">
+            <animate attributeName="opacity" values="0;0;0;0;0;0;0;1;1;0" dur="12s" repeatCount="indefinite" keyTimes="0;0.5;0.55;0.6;0.65;0.7;0.75;0.78;0.82;1"/>
+            <circle cx="450" cy="380" r="12" fill="#c25e5e" opacity="0.4"/>
+            <text x="450" y="384" fill="#ff8a8a" font-size="14" text-anchor="middle" font-weight="bold">✗</text>
+        </g>
+    </g>
+
+    <g>
+        <use href="#packet-syn" x="0" y="0" opacity="0">
+            <animate attributeName="opacity" values="0;0;0;0;0;0;0;0;1;1" dur="12s" repeatCount="indefinite" keyTimes="0;0.7;0.75;0.8;0.85;0.9;0.95;0.98;0.99;1"/>
+            <animateMotion dur="12s" repeatCount="indefinite" keyPoints="0;0;0;0;0;0;0;0;1;1" keyTimes="0;0.7;0.75;0.8;0.85;0.9;0.95;0.98;0.99;1" calcMode="linear">
+                <mpath href="#p5"/>
+            </animateMotion>
+        </use>
+        <text class="seq" x="0" y="-14" opacity="0">
+            <animate attributeName="opacity" values="0;0;0;0;0;0;0;0;1;1" dur="12s" repeatCount="indefinite" keyTimes="0;0.7;0.75;0.8;0.85;0.9;0.95;0.98;0.99;1"/>
+            <animateMotion dur="12s" repeatCount="indefinite" keyPoints="0;0;0;0;0;0;0;0;1;1" keyTimes="0;0.7;0.75;0.8;0.85;0.9;0.95;0.98;0.99;1" calcMode="linear">
+                <mpath href="#p5"/>
+            </animateMotion>
+            seq=200 (重传)
+        </text>
+        <use href="#retransmit-badge" x="0" y="0" opacity="0">
+            <animate attributeName="opacity" values="0;0;0;0;0;0;0;0;1;1" dur="12s" repeatCount="indefinite" keyTimes="0;0.7;0.75;0.8;0.85;0.9;0.95;0.98;0.99;1"/>
+            <animateMotion dur="12s" repeatCount="indefinite" keyPoints="0;0;0;0;0;0;0;0;1;1" keyTimes="0;0.7;0.75;0.8;0.85;0.9;0.95;0.98;0.99;1" calcMode="linear">
+                <mpath href="#p5"/>
+            </animateMotion>
+        </use>
+    </g>
+
+    <g>
+        <use href="#packet-synack" x="0" y="0" opacity="0">
+            <animate attributeName="opacity" values="0;0;0;0;0;0;0;0;0;1" dur="12s" repeatCount="indefinite" keyTimes="0;0.8;0.85;0.9;0.95;0.98;0.99;1;1;1"/>
+            <animateMotion dur="12s" repeatCount="indefinite" keyPoints="0;0;0;0;0;0;0;0;0;1" keyTimes="0;0.8;0.85;0.9;0.95;0.98;0.99;1;1;1" calcMode="linear">
+                <mpath href="#p6"/>
+            </animateMotion>
+        </use>
+        <text class="seq" x="0" y="-14" opacity="0">
+            <animate attributeName="opacity" values="0;0;0;0;0;0;0;0;0;1" dur="12s" repeatCount="indefinite" keyTimes="0;0.8;0.85;0.9;0.95;0.98;0.99;1;1;1"/>
+            <animateMotion dur="12s" repeatCount="indefinite" keyPoints="0;0;0;0;0;0;0;0;0;1" keyTimes="0;0.8;0.85;0.9;0.95;0.98;0.99;1;1;1" calcMode="linear">
+                <mpath href="#p6"/>
+            </animateMotion>
+            ack=201
+        </text>
+    </g>
+
+    <g>
+        <use href="#packet-ack" x="0" y="0" opacity="0">
+            <animate attributeName="opacity" values="0;0;0;0;0;0;0;0;0;1" dur="12s" repeatCount="indefinite" keyTimes="0;0.85;0.9;0.95;0.98;0.99;1;1;1;1"/>
+            <animateMotion dur="12s" repeatCount="indefinite" keyPoints="0;0;0;0;0;0;0;0;0;1" keyTimes="0;0.85;0.9;0.95;0.98;0.99;1;1;1;1" calcMode="linear">
+                <mpath href="#p5"/>
+            </animateMotion>
+        </use>
+        <text class="seq" x="0" y="-14" opacity="0">
+            <animate attributeName="opacity" values="0;0;0;0;0;0;0;0;0;1" dur="12s" repeatCount="indefinite" keyTimes="0;0.85;0.9;0.95;0.98;0.99;1;1;1;1"/>
+            <animateMotion dur="12s" repeatCount="indefinite" keyPoints="0;0;0;0;0;0;0;0;0;1" keyTimes="0;0.85;0.9;0.95;0.98;0.99;1;1;1;1" calcMode="linear">
+                <mpath href="#p5"/>
+            </animateMotion>
+            seq=201
+        </text>
+    </g>
+
+    <text class="est" x="450" y="500" text-anchor="middle" opacity="0">
+        ESTABLISHED
+        <animate attributeName="opacity" values="0;0;0;0;0;0;0;0;0;1" dur="12s" repeatCount="indefinite" keyTimes="0;0.85;0.9;0.95;0.98;0.99;1;1;1;1"/>
+    </text>
+</svg>
+</div>
+</body>
+</html>

@@ -1,0 +1,129 @@
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>鲁布·戈德堡机械 · 循环</title>
+<style>
+body{margin:0;min-height:100vh;display:flex;justify-content:center;align-items:center;background:#f7f9fc;font-family:system-ui,sans-serif}
+svg{width:800px;max-width:100%;height:auto;background:white;border-radius:20px;box-shadow:0 10px 25px rgba(0,0,0,0.1)}
+.label{font-size:15px;font-weight:bold;fill:#1e3c5c;text-anchor:middle}
+.small-label{font-size:12px;fill:#2b4f6e;text-anchor:middle}
+.wood{fill:#b08968}
+.metal{fill:#6c757d}
+.rope{stroke:#4a4e69;stroke-width:2.5;fill:none}
+.highlight{fill:#f2c94c}
+</style>
+</head>
+<body>
+<svg viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0%" stop-color="#f0f4fa"/>
+<stop offset="100%" stop-color="#d9e2ec"/>
+</linearGradient>
+<linearGradient id="ballGrad" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0%" stop-color="#ff6b6b"/>
+<stop offset="100%" stop-color="#c92a2a"/>
+</linearGradient>
+</defs>
+<rect width="800" height="500" fill="url(#bgGrad)" rx="12"/>
+
+<!-- 1. 小球 + 斜坡 -->
+<polygon points="60,320 180,220 230,220 150,320" fill="#a4b3c4" opacity="0.9" stroke="#2c3e50" stroke-width="2"/>
+<rect x="140" y="315" width="15" height="25" fill="#7f8c8d" rx="2"/>
+<rect x="60" y="315" width="15" height="25" fill="#7f8c8d" rx="2"/>
+<circle id="ball1" r="12" fill="url(#ballGrad)" stroke="#1a1a1a" stroke-width="1.5">
+<animateMotion dur="1.5s" begin="0s" repeatCount="indefinite" path="M70,310 L175,225" keyPoints="0;1" keyTimes="0;1" calcMode="linear"/>
+</circle>
+<text x="105" y="270" class="label">1</text>
+<text x="105" y="285" class="small-label">小球→斜坡</text>
+
+<!-- 2. 跷跷板 -->
+<polygon points="300,310 330,310 315,295" fill="#5a7a9e" stroke="#1e3c5c" stroke-width="1.5"/>
+<g>
+<animateTransform attributeName="transform" type="rotate" values="-8 315 295;8 315 295;-8 315 295" keyTimes="0;0.5;1" dur="1.8s" begin="1.5s" repeatCount="indefinite"/>
+<rect x="230" y="290" width="85" height="10" rx="4" fill="#b08968" stroke="#5c3a21" stroke-width="1.5"/>
+<rect x="315" y="290" width="85" height="10" rx="4" fill="#b08968" stroke="#5c3a21" stroke-width="1.5"/>
+<circle cx="315" cy="295" r="6" fill="#3a506b"/>
+</g>
+<text x="315" y="270" class="label">2</text>
+<text x="315" y="285" class="small-label">跷跷板</text>
+
+<!-- 3. 多米诺骨牌 -->
+<g id="dominoes">
+<rect x="410" y="270" width="12" height="30" fill="#e5989b" stroke="#8d5a5a" stroke-width="1.5" rx="2">
+<animateTransform attributeName="transform" type="rotate" values="0 416 285;75 416 285;75 416 285" keyTimes="0;0.3;1" dur="2.6s" begin="2.4s" repeatCount="indefinite"/>
+</rect>
+<rect x="430" y="270" width="12" height="30" fill="#e5989b" stroke="#8d5a5a" stroke-width="1.5" rx="2">
+<animateTransform attributeName="transform" type="rotate" values="0 436 285;75 436 285;75 436 285" keyTimes="0;0.3;1" dur="2.6s" begin="2.7s" repeatCount="indefinite"/>
+</rect>
+<rect x="450" y="270" width="12" height="30" fill="#e5989b" stroke="#8d5a5a" stroke-width="1.5" rx="2">
+<animateTransform attributeName="transform" type="rotate" values="0 456 285;75 456 285;75 456 285" keyTimes="0;0.3;1" dur="2.6s" begin="3.0s" repeatCount="indefinite"/>
+</rect>
+<rect x="470" y="270" width="12" height="30" fill="#e5989b" stroke="#8d5a5a" stroke-width="1.5" rx="2">
+<animateTransform attributeName="transform" type="rotate" values="0 476 285;75 476 285;75 476 285" keyTimes="0;0.3;1" dur="2.6s" begin="3.3s" repeatCount="indefinite"/>
+</rect>
+<rect x="490" y="270" width="12" height="30" fill="#e5989b" stroke="#8d5a5a" stroke-width="1.5" rx="2">
+<animateTransform attributeName="transform" type="rotate" values="0 496 285;75 496 285;75 496 285" keyTimes="0;0.3;1" dur="2.6s" begin="3.6s" repeatCount="indefinite"/>
+</rect>
+</g>
+<text x="450" y="250" class="label">3</text>
+<text x="450" y="265" class="small-label">多米诺</text>
+
+<!-- 4. 滑轮系统 -->
+<rect x="530" y="180" width="8" height="100" fill="#5a7a9e" rx="2"/>
+<rect x="570" y="180" width="8" height="100" fill="#5a7a9e" rx="2"/>
+<circle cx="540" cy="190" r="14" fill="#6c757d" stroke="#2b2b2b" stroke-width="2">
+<animateTransform attributeName="transform" type="rotate" values="0 540 190;360 540 190" dur="2s" begin="3.8s" repeatCount="indefinite"/>
+</circle>
+<circle cx="570" cy="190" r="14" fill="#6c757d" stroke="#2b2b2b" stroke-width="2">
+<animateTransform attributeName="transform" type="rotate" values="0 570 190;360 570 190" dur="2s" begin="3.8s" repeatCount="indefinite"/>
+</circle>
+<path class="rope" d="M496,285 L540,285 L540,176 L570,176 L570,130 L600,130" stroke-dasharray="4 2">
+<animate attributeName="stroke-dashoffset" values="0;24" dur="0.8s" begin="3.8s" repeatCount="indefinite"/>
+</path>
+<rect x="585" y="120" width="12" height="12" fill="#f2c94c" stroke="#b8860b" stroke-width="1.5" rx="2">
+<animateTransform attributeName="transform" type="translate" values="0 0;0 20;0 0" dur="1.2s" begin="3.8s" repeatCount="indefinite"/>
+</rect>
+<text x="555" y="230" class="label">4</text>
+<text x="555" y="245" class="small-label">滑轮</text>
+
+<!-- 5. 锤子 -->
+<g>
+<animateTransform attributeName="transform" type="rotate" values="-30 604 165;20 604 165;-30 604 165" keyTimes="0;0.3;1" dur="1.4s" begin="4.6s" repeatCount="indefinite"/>
+<rect x="600" y="120" width="8" height="45" fill="#8b5a2b" rx="3"/>
+<rect x="590" y="110" width="28" height="18" fill="#4a4e69" rx="5"/>
+</g>
+<text x="650" y="100" class="label">5</text>
+<text x="650" y="115" class="small-label">锤子</text>
+
+<!-- 6. 铃铛 -->
+<g>
+<path d="M680,80 Q680,110 710,110 Q740,110 740,80 L720,80 L720,70 L700,70 L700,80 Z" fill="#f2c94c" stroke="#b8860b" stroke-width="2"/>
+<circle cx="710" cy="105" r="5" fill="#b8860b">
+<animate attributeName="cy" values="105;95;105" dur="0.6s" begin="5.2s" repeatCount="indefinite"/>
+</circle>
+<circle cx="710" cy="80" r="18" fill="none" stroke="#f2c94c" stroke-width="2" opacity="0.6">
+<animate attributeName="r" values="18;24;18" dur="0.8s" begin="5.2s" repeatCount="indefinite"/>
+<animate attributeName="opacity" values="0.6;0.1;0.6" dur="0.8s" begin="5.2s" repeatCount="indefinite"/>
+</circle>
+</g>
+<text x="710" y="45" class="label">6</text>
+<text x="710" y="60" class="small-label">铃铛</text>
+
+<!-- 因果箭头 -->
+<line x1="185" y1="225" x2="230" y2="290" stroke="#2c3e50" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.5"/>
+<line x1="400" y1="290" x2="410" y2="280" stroke="#2c3e50" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.5"/>
+<line x1="500" y1="270" x2="535" y2="200" stroke="#2c3e50" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.5"/>
+<line x1="570" y1="130" x2="600" y2="125" stroke="#2c3e50" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.5"/>
+<line x1="625" y1="110" x2="680" y2="85" stroke="#2c3e50" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.5"/>
+
+<text x="400" y="470" class="small-label" fill="#4a6a8a" font-size="11">
+⚙️ 循环复位 · 因果链 1→2→3→4→5→6
+<animate attributeName="opacity" values="0.5;1;0.5" dur="2s" repeatCount="indefinite"/>
+</text>
+<line x1="50" y1="340" x2="750" y2="340" stroke="#b0c4de" stroke-width="2" stroke-dasharray="8 6"/>
+<path d="M70,310 L175,225" fill="none" stroke="#ff6b6b" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.4"/>
+</svg>
+</body>
+</html>

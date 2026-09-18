@@ -1,0 +1,245 @@
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>神经网络训练循环 · 前向/反向</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #f7f9fc; display: flex; justify-content: center; align-items: center; min-height: 100vh; font-family: 'Segoe UI', Roboto, system-ui, sans-serif; }
+        .container { background: white; border-radius: 2rem; padding: 1.5rem 2rem 2rem; box-shadow: 0 12px 30px rgba(0,0,0,0.1); max-width: 1000px; width: fit-content; }
+        h2 { text-align: center; font-weight: 500; color: #1e293b; margin-bottom: 0.5rem; letter-spacing: 1px; font-size: 1.4rem; }
+        .svg-wrap { display: flex; flex-direction: column; align-items: center; }
+        svg { display: block; width: 100%; height: auto; }
+        .legend { display: flex; justify-content: center; gap: 2rem; margin-top: 0.8rem; font-size: 0.9rem; color: #334155; }
+        .legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
+        .dot-f { width: 12px; height: 12px; border-radius: 4px; background: #f97316; }
+        .dot-b { width: 12px; height: 12px; border-radius: 4px; background: #3b82f6; }
+        .note { text-align: center; font-size: 0.75rem; color: #64748b; margin-top: 0.5rem; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>🧠 训练过程 · 前向/反向循环</h2>
+    <div class="svg-wrap">
+        <svg viewBox="0 0 860 420" xmlns="http://www.w3.org/2000/svg" style="background: #ffffff; border-radius: 20px;">
+            <defs>
+                <radialGradient id="glowF" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#ffedd5" stop-opacity="1"/>
+                    <stop offset="100%" stop-color="#f97316" stop-opacity="0.9"/>
+                </radialGradient>
+                <radialGradient id="glowB" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#dbeafe" stop-opacity="1"/>
+                    <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.9"/>
+                </radialGradient>
+                <marker id="arrowF" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M0,0 L10,5 L0,10 z" fill="#f97316"/>
+                </marker>
+            </defs>
+
+            <!-- 神经网络结构 3-4-2 -->
+            <g id="input-layer">
+                <circle cx="100" cy="120" r="16" fill="#e2e8f0" stroke="#475569" stroke-width="2"/>
+                <circle cx="100" cy="200" r="16" fill="#e2e8f0" stroke="#475569" stroke-width="2"/>
+                <circle cx="100" cy="280" r="16" fill="#e2e8f0" stroke="#475569" stroke-width="2"/>
+                <text x="100" y="120" text-anchor="middle" dy="5" font-size="10" fill="#1e293b">x₁</text>
+                <text x="100" y="200" text-anchor="middle" dy="5" font-size="10" fill="#1e293b">x₂</text>
+                <text x="100" y="280" text-anchor="middle" dy="5" font-size="10" fill="#1e293b">x₃</text>
+            </g>
+            <g id="hidden-layer">
+                <circle cx="360" cy="80" r="16" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
+                <circle cx="360" cy="160" r="16" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
+                <circle cx="360" cy="240" r="16" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
+                <circle cx="360" cy="320" r="16" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
+                <text x="360" y="80" text-anchor="middle" dy="5" font-size="10" fill="#0f172a">h₁</text>
+                <text x="360" y="160" text-anchor="middle" dy="5" font-size="10" fill="#0f172a">h₂</text>
+                <text x="360" y="240" text-anchor="middle" dy="5" font-size="10" fill="#0f172a">h₃</text>
+                <text x="360" y="320" text-anchor="middle" dy="5" font-size="10" fill="#0f172a">h₄</text>
+            </g>
+            <g id="output-layer">
+                <circle cx="620" cy="150" r="16" fill="#a5b4fc" stroke="#1e3a8a" stroke-width="2"/>
+                <circle cx="620" cy="250" r="16" fill="#a5b4fc" stroke="#1e3a8a" stroke-width="2"/>
+                <text x="620" y="150" text-anchor="middle" dy="5" font-size="10" fill="#1e1b4b">ŷ₁</text>
+                <text x="620" y="250" text-anchor="middle" dy="5" font-size="10" fill="#1e1b4b">ŷ₂</text>
+            </g>
+
+            <!-- 前向连接 (输入→隐藏) 实线 -->
+            <g fill="none" stroke="#f97316" stroke-width="2" opacity="0.7">
+                <path d="M116,120 L344,80" marker-end="url(#arrowF)"/>
+                <path d="M116,120 L344,160" marker-end="url(#arrowF)"/>
+                <path d="M116,120 L344,240" marker-end="url(#arrowF)"/>
+                <path d="M116,120 L344,320" marker-end="url(#arrowF)"/>
+                <path d="M116,200 L344,80" marker-end="url(#arrowF)"/>
+                <path d="M116,200 L344,160" marker-end="url(#arrowF)"/>
+                <path d="M116,200 L344,240" marker-end="url(#arrowF)"/>
+                <path d="M116,200 L344,320" marker-end="url(#arrowF)"/>
+                <path d="M116,280 L344,80" marker-end="url(#arrowF)"/>
+                <path d="M116,280 L344,160" marker-end="url(#arrowF)"/>
+                <path d="M116,280 L344,240" marker-end="url(#arrowF)"/>
+                <path d="M116,280 L344,320" marker-end="url(#arrowF)"/>
+            </g>
+            <g fill="none" stroke="#f97316" stroke-width="2" opacity="0.7">
+                <path d="M376,80 L604,150" marker-end="url(#arrowF)"/>
+                <path d="M376,160 L604,150" marker-end="url(#arrowF)"/>
+                <path d="M376,240 L604,150" marker-end="url(#arrowF)"/>
+                <path d="M376,320 L604,150" marker-end="url(#arrowF)"/>
+                <path d="M376,80 L604,250" marker-end="url(#arrowF)"/>
+                <path d="M376,160 L604,250" marker-end="url(#arrowF)"/>
+                <path d="M376,240 L604,250" marker-end="url(#arrowF)"/>
+                <path d="M376,320 L604,250" marker-end="url(#arrowF)"/>
+            </g>
+
+            <!-- 动态权重更新文本 (JS驱动) -->
+            <g font-family="monospace" font-size="9" fill="#0f172a" opacity="0.9">
+                <text id="w1" x="230" y="95">0.42→0.39</text>
+                <text id="w2" x="230" y="175">0.18→0.15</text>
+                <text id="w3" x="230" y="255">0.77→0.74</text>
+                <text id="w4" x="230" y="335">0.33→0.30</text>
+                <text id="w5" x="490" y="115">0.61→0.58</text>
+                <text id="w6" x="490" y="195">0.25→0.22</text>
+                <text id="w7" x="490" y="275">0.54→0.51</text>
+                <text id="w8" x="490" y="355">0.09→0.06</text>
+            </g>
+
+            <!-- 前向/反向文字标注 (高亮切换) -->
+            <text id="labelF" x="180" y="370" font-size="16" font-weight="bold" fill="#f97316" opacity="0.9">⟶ 前向传播</text>
+            <text id="labelB" x="480" y="370" font-size="16" font-weight="bold" fill="#3b82f6" opacity="0.9">⟵ 反向传播</text>
+
+            <!-- LOSS 曲线区域 (更陡峭) -->
+            <g transform="translate(700, 40)">
+                <rect x="0" y="0" width="140" height="110" rx="8" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
+                <text x="10" y="16" font-size="10" fill="#334155" font-weight="bold">LOSS 曲线</text>
+                <text id="lossText" x="10" y="32" font-size="11" fill="#dc2626" font-weight="bold">loss: 0.82</text>
+                <text id="deltaW" x="10" y="46" font-size="8" fill="#64748b">Δw = -0.03</text>
+                <line x1="10" y1="100" x2="130" y2="100" stroke="#94a3b8" stroke-width="1"/>
+                <line x1="10" y1="100" x2="10" y2="20" stroke="#94a3b8" stroke-width="1"/>
+                <polyline id="lossCurve" fill="none" stroke="#dc2626" stroke-width="2" points="10,100 30,88 50,72 70,52 90,35 110,20 130,10"/>
+                <text x="70" y="108" font-size="8" fill="#64748b">示意动画</text>
+            </g>
+
+            <!-- 前向光点 (JS驱动) -->
+            <circle id="fdot1" r="6" fill="url(#glowF)" opacity="0.95"/>
+            <circle id="fdot2" r="6" fill="url(#glowF)" opacity="0.95"/>
+            <circle id="fdot3" r="6" fill="url(#glowF)" opacity="0.95"/>
+            <circle id="fdot4" r="6" fill="url(#glowF)" opacity="0.95"/>
+            <circle id="fdot5" r="6" fill="url(#glowF)" opacity="0.95"/>
+            <circle id="fdot6" r="6" fill="url(#glowF)" opacity="0.95"/>
+            <circle id="fdot7" r="6" fill="url(#glowF)" opacity="0.95"/>
+
+            <!-- 反向光点 (JS驱动) -->
+            <circle id="bdot1" r="5" fill="url(#glowB)" opacity="0.9"/>
+            <circle id="bdot2" r="5" fill="url(#glowB)" opacity="0.9"/>
+            <circle id="bdot3" r="5" fill="url(#glowB)" opacity="0.9"/>
+            <circle id="bdot4" r="5" fill="url(#glowB)" opacity="0.9"/>
+        </svg>
+        <div class="legend">
+            <span><span class="dot-f"></span> 前向传播</span>
+            <span><span class="dot-b"></span> 反向传播</span>
+        </div>
+        <div class="note">示意动画，非真实训练 · 权重与loss循环更新</div>
+    </div>
+</div>
+<script>
+(function(){
+    const svgNS = "http://www.w3.org/2000/svg";
+    const fdots = [document.getElementById('fdot1'), document.getElementById('fdot2'), document.getElementById('fdot3'), document.getElementById('fdot4'), document.getElementById('fdot5'), document.getElementById('fdot6'), document.getElementById('fdot7')];
+    const bdots = [document.getElementById('bdot1'), document.getElementById('bdot2'), document.getElementById('bdot3'), document.getElementById('bdot4')];
+    const lossText = document.getElementById('lossText');
+    const deltaW = document.getElementById('deltaW');
+    const lossCurve = document.getElementById('lossCurve');
+    const labelF = document.getElementById('labelF');
+    const labelB = document.getElementById('labelB');
+    const wTexts = [document.getElementById('w1'), document.getElementById('w2'), document.getElementById('w3'), document.getElementById('w4'), document.getElementById('w5'), document.getElementById('w6'), document.getElementById('w7'), document.getElementById('w8')];
+
+    // 前向路径 (输入→隐藏→输出)
+    const fPaths = [
+        "M100,120 L360,80", "M100,120 L360,160", "M100,120 L360,240", "M100,120 L360,320",
+        "M100,200 L360,80", "M100,200 L360,160", "M100,200 L360,240", "M100,200 L360,320",
+        "M100,280 L360,80", "M100,280 L360,160", "M100,280 L360,240", "M100,280 L360,320",
+        "M360,80 L620,150", "M360,80 L620,250", "M360,160 L620,150", "M360,160 L620,250",
+        "M360,240 L620,150", "M360,240 L620,250", "M360,320 L620,150", "M360,320 L620,250"
+    ];
+    // 反向路径 (输出→隐藏→输入) 与正向相反
+    const bPaths = [
+        "M620,150 L360,80", "M620,150 L360,160", "M620,150 L360,240", "M620,150 L360,320",
+        "M620,250 L360,80", "M620,250 L360,160", "M620,250 L360,240", "M620,250 L360,320",
+        "M360,80 L100,120", "M360,80 L100,200", "M360,80 L100,280",
+        "M360,160 L100,120", "M360,160 L100,200", "M360,160 L100,280",
+        "M360,240 L100,120", "M360,240 L100,200", "M360,240 L100,280",
+        "M360,320 L100,120", "M360,320 L100,200", "M360,320 L100,280"
+    ];
+
+    function getPointAtPath(path, t) {
+        const tmp = document.createElementNS(svgNS, "path");
+        tmp.setAttribute("d", path);
+        const len = tmp.getTotalLength();
+        const pt = tmp.getPointAtLength(len * t);
+        return {x: pt.x, y: pt.y};
+    }
+
+    let start = null;
+    const cycleDur = 4800; // 4.8秒一个完整周期 (前向2.4s + 反向2.4s)
+
+    function animate(ts) {
+        if (!start) start = ts;
+        const elapsed = (ts - start) % cycleDur;
+        const t = elapsed / cycleDur;
+        // 前向阶段 0~0.5, 反向 0.5~1
+        const fT = Math.min(t * 2, 1);
+        const bT = Math.max((t - 0.5) * 2, 0);
+
+        // 更新前向光点 (7个点，分别映射到不同路径)
+        for (let i=0; i<fdots.length; i++) {
+            const pathIdx = Math.floor(i * fPaths.length / fdots.length);
+            const localT = (fT + i * 0.1) % 1;
+            const p = getPointAtPath(fPaths[pathIdx], localT);
+            fdots[i].setAttribute("cx", p.x);
+            fdots[i].setAttribute("cy", p.y);
+        }
+
+        // 更新反向光点 (4个点，映射到反向路径)
+        for (let i=0; i<bdots.length; i++) {
+            const pathIdx = Math.floor(i * bPaths.length / bdots.length);
+            const localT = (bT + i * 0.15) % 1;
+            const p = getPointAtPath(bPaths[pathIdx], localT);
+            bdots[i].setAttribute("cx", p.x);
+            bdots[i].setAttribute("cy", p.y);
+        }
+
+        // 更新loss数值 (每周期递减)
+        const lossVal = 0.82 - 0.08 * Math.floor(elapsed / 800); // 每0.8秒降0.08
+        const loss = Math.max(0.1, lossVal).toFixed(2);
+        lossText.textContent = "loss: " + loss;
+
+        // 更新Δw (显示负值)
+        const dw = -0.03 - 0.01 * Math.floor(elapsed / 800);
+        deltaW.textContent = "Δw = " + dw.toFixed(2);
+
+        // 更新权重文本 (旧值→新值)
+        const wBase = [0.42, 0.18, 0.77, 0.33, 0.61, 0.25, 0.54, 0.09];
+        for (let i=0; i<wTexts.length; i++) {
+            const oldVal = wBase[i];
+            const newVal = Math.max(0.01, oldVal + dw).toFixed(2);
+            wTexts[i].textContent = oldVal.toFixed(2) + "→" + newVal;
+        }
+
+        // 高亮切换文字
+        if (t < 0.5) {
+            labelF.setAttribute("opacity", "1");
+            labelB.setAttribute("opacity", "0.3");
+        } else {
+            labelF.setAttribute("opacity", "0.3");
+            labelB.setAttribute("opacity", "1");
+        }
+
+        // 更新loss曲线 (动态移动点)
+        const points = "10,100 30," + (100 - 12 * Math.floor(elapsed / 800) % 80) + " 50," + (100 - 28 * Math.floor(elapsed / 800) % 80) + " 70," + (100 - 48 * Math.floor(elapsed / 800) % 80) + " 90," + (100 - 65 * Math.floor(elapsed / 800) % 80) + " 110," + (100 - 80 * Math.floor(elapsed / 800) % 80) + " 130," + (100 - 90 * Math.floor(elapsed / 800) % 80);
+        lossCurve.setAttribute("points", points);
+
+        requestAnimationFrame(animate);
+    }
+
+    requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>

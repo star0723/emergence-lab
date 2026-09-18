@@ -1,0 +1,114 @@
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TCP握手与丢包重传</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#f4f7fb;display:flex;justify-content:center;align-items:center;min-height:100vh;font-family:system-ui,'Segoe UI',Roboto,sans-serif}
+.card{background:white;border-radius:28px;box-shadow:0 12px 30px rgba(0,0,0,0.12);padding:20px 24px 28px;max-width:900px;width:100%}
+h2{font-weight:500;font-size:1.3rem;color:#1e2b3c;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+h2 span{background:#eef2f6;padding:4px 12px;border-radius:30px;font-size:0.8rem;color:#2c3e50}
+.svg-wrap{border:1px solid #dde5ed;border-radius:20px;background:#fafcff;overflow:hidden}
+svg{display:block;width:100%;height:auto}
+.legend{display:flex;flex-wrap:wrap;gap:16px 24px;margin-top:16px;font-size:0.8rem;color:#2c3e50}
+.legend-item{display:flex;align-items:center;gap:6px}
+.legend-color{width:20px;height:4px;border-radius:4px}
+.legend-dash{width:20px;height:0;border-top:3px dashed #e67e22}
+.footnote{margin-top:12px;font-size:0.75rem;color:#5b6f82;text-align:center;border-top:1px dashed #d0d9e3;padding-top:12px}
+</style>
+</head>
+<body>
+<div class="card">
+<h2>🔁 TCP 三次握手 · 丢包重传 <span>RTO 演示</span></h2>
+<div class="svg-wrap">
+<svg viewBox="0 0 800 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TCP握手与重传动画">
+<defs>
+<marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 8 5 L 0 9 z" fill="#2d6cdf"/></marker>
+<marker id="arrowOrange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 8 5 L 0 9 z" fill="#e67e22"/></marker>
+<marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 8 5 L 0 9 z" fill="#27ae60"/></marker>
+<path id="pathC2S" d="M 120 220 L 680 220" fill="none" stroke="none"/>
+<path id="pathS2C" d="M 680 220 L 120 220" fill="none" stroke="none"/>
+<path id="pathC2S_lost" d="M 120 220 L 400 220" fill="none" stroke="none"/>
+<path id="pathRetrans" d="M 120 220 L 680 220" fill="none" stroke="none"/>
+</defs>
+<rect x="20" y="140" width="160" height="160" rx="18" fill="#eef3fa" stroke="#b8c9de" stroke-width="1.5"/>
+<text x="100" y="170" text-anchor="middle" font-size="15" font-weight="bold" fill="#1e3a5f">客户端</text>
+<text x="100" y="190" text-anchor="middle" font-size="11" fill="#3a5a7a">(发送方)</text>
+<rect x="620" y="140" width="160" height="160" rx="18" fill="#eef3fa" stroke="#b8c9de" stroke-width="1.5"/>
+<text x="700" y="170" text-anchor="middle" font-size="15" font-weight="bold" fill="#1e3a5f">服务端</text>
+<text x="700" y="190" text-anchor="middle" font-size="11" fill="#3a5a7a">(接收方)</text>
+<rect x="200" y="140" width="400" height="160" rx="18" fill="#f9fcfd" stroke="#cbd8e8" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="400" y="170" text-anchor="middle" font-size="13" fill="#4a6a8a">🌐 网络链路</text>
+<text x="400" y="190" text-anchor="middle" font-size="10" fill="#6b8aa8">(可能丢包)</text>
+<line x1="120" y1="220" x2="680" y2="220" stroke="#b0c6dd" stroke-width="2" stroke-dasharray="5 5" opacity="0.5"/>
+<g>
+<circle r="14" fill="#2d6cdf" stroke="#fff" stroke-width="2"><animateMotion dur="1s" begin="0s" repeatCount="1" keyPoints="0;1" keyTimes="0;1" calcMode="linear"><mpath href="#pathC2S"/></animateMotion></circle>
+<text fill="white" font-size="9" font-weight="bold" text-anchor="middle" dy="4">SYN<animateMotion dur="1s" begin="0s" repeatCount="1" keyPoints="0;1" keyTimes="0;1" calcMode="linear"><mpath href="#pathC2S"/></animateMotion></text>
+<text fill="#1e3a5f" font-size="9" dy="-18" text-anchor="middle" font-weight="bold">seq=0<animateMotion dur="1s" begin="0s" repeatCount="1" keyPoints="0;1" keyTimes="0;1" calcMode="linear"><mpath href="#pathC2S"/></animateMotion></text>
+</g>
+<g>
+<circle r="14" fill="#27ae60" stroke="#fff" stroke-width="2"><animateMotion dur="1s" begin="1s" repeatCount="1" keyPoints="0;1" keyTimes="0;1" calcMode="linear"><mpath href="#pathS2C"/></animateMotion></circle>
+<text fill="white" font-size="8" font-weight="bold" text-anchor="middle" dy="4">SYN-ACK<animateMotion dur="1s" begin="1s" repeatCount="1" keyPoints="0;1" keyTimes="0;1" calcMode="linear"><mpath href="#pathS2C"/></animateMotion></text>
+<text fill="#1e3a5f" font-size="9" dy="-18" text-anchor="middle" font-weight="bold">seq=0 ack=1<animateMotion dur="1s" begin="1s" repeatCount="1" keyPoints="0;1" keyTimes="0;1" calcMode="linear"><mpath href="#pathS2C"/></animateMotion></text>
+</g>
+<g>
+<circle r="12" fill="#2d6cdf" stroke="#fff" stroke-width="2" stroke-dasharray="3 2"><animateMotion dur="0.8s" begin="2s" repeatCount="1" keyPoints="0;1" keyTimes="0;1" calcMode="linear"><mpath href="#pathC2S"/></animateMotion></circle>
+<text fill="white" font-size="8" font-weight="bold" text-anchor="middle" dy="4">ACK<animateMotion dur="0.8s" begin="2s" repeatCount="1" keyPoints="0;1" keyTimes="0;1" calcMode="linear"><mpath href="#pathC2S"/></animateMotion></text>
+<text fill="#1e3a5f" font-size="9" dy="-18" text-anchor="middle" font-weight="bold">ack=1<animateMotion dur="0.8s" begin="2s" repeatCount="1" keyPoints="0;1" keyTimes="0;1" calcMode="linear"><mpath href="#pathC2S"/></animateMotion></text>
+</g>
+<g>
+<circle r="13" fill="#e67e22" stroke="#fff" stroke-width="2"><animateMotion dur="0.8s" begin="2.8s" repeatCount="1" keyPoints="0;0.5" keyTimes="0;1" calcMode="linear"><mpath href="#pathC2S_lost"/></animateMotion></circle>
+<text fill="white" font-size="9" font-weight="bold" text-anchor="middle" dy="4">DATA<animateMotion dur="0.8s" begin="2.8s" repeatCount="1" keyPoints="0;0.5" keyTimes="0;1" calcMode="linear"><mpath href="#pathC2S_lost"/></animateMotion></text>
+<text fill="#c05f1a" font-size="9" dy="-18" text-anchor="middle" font-weight="bold">seq=1<animateMotion dur="0.8s" begin="2.8s" repeatCount="1" keyPoints="0;0.5" keyTimes="0;1" calcMode="linear"><mpath href="#pathC2S_lost"/></animateMotion></text>
+</g>
+<g transform="translate(400,220)">
+<text font-size="22" fill="#e74c3c" font-weight="bold" text-anchor="middle" dy="-20">✦<animate attributeName="opacity" values="0;1;1;0" dur="1.2s" begin="3.4s" repeatCount="1"/></text>
+<text font-size="10" fill="#e74c3c" text-anchor="middle" dy="-5" font-weight="bold">丢包!<animate attributeName="opacity" values="0;1;1;0" dur="1.2s" begin="3.4s" repeatCount="1"/></text>
+</g>
+<text x="400" y="295" text-anchor="middle" font-size="11" fill="#c05f1a" font-weight="bold">丢包！等待RTO<animate attributeName="opacity" values="0;1;1;0" dur="1.2s" begin="3.4s" repeatCount="1"/></text>
+<g>
+<circle r="13" fill="#e67e22" stroke="#fff" stroke-width="2" stroke-dasharray="4 2"><animateMotion dur="0.8s" begin="4.2s" repeatCount="1" keyPoints="0;1" keyTimes="0;1" calcMode="linear"><mpath href="#pathRetrans"/></animateMotion></circle>
+<text fill="white" font-size="9" font-weight="bold" text-anchor="middle" dy="4">RETX<animateMotion dur="0.8s" begin="4.2s" repeatCount="1" keyPoints="0;1" keyTimes="0;1" calcMode="linear"><mpath href="#pathRetrans"/></animateMotion></text>
+<text fill="#c05f1a" font-size="9" dy="-18" text-anchor="middle" font-weight="bold">seq=1 (重传)<animateMotion dur="0.8s" begin="4.2s" repeatCount="1" keyPoints="0;1" keyTimes="0;1" calcMode="linear"><mpath href="#pathRetrans"/></animateMotion></text>
+</g>
+<g>
+<circle r="12" fill="#27ae60" stroke="#fff" stroke-width="2"><animateMotion dur="0.8s" begin="5s" repeatCount="1" keyPoints="0;1" keyTimes="0;1" calcMode="linear"><mpath href="#pathS2C"/></animateMotion></circle>
+<text fill="white" font-size="8" font-weight="bold" text-anchor="middle" dy="4">ACK<animateMotion dur="0.8s" begin="5s" repeatCount="1" keyPoints="0;1" keyTimes="0;1" calcMode="linear"><mpath href="#pathS2C"/></animateMotion></text>
+<text fill="#1e3a5f" font-size="9" dy="-18" text-anchor="middle" font-weight="bold">ack=2<animateMotion dur="0.8s" begin="5s" repeatCount="1" keyPoints="0;1" keyTimes="0;1" calcMode="linear"><mpath href="#pathS2C"/></animateMotion></text>
+</g>
+<text x="400" y="340" text-anchor="middle" font-size="16" font-weight="bold" fill="#27ae60" opacity="0">ESTABLISHED<animate attributeName="opacity" values="0;1" dur="0.5s" begin="5.8s" fill="freeze"/></text>
+<text x="400" y="360" text-anchor="middle" font-size="10" fill="#5b6f82" opacity="0">连接建立<animate attributeName="opacity" values="0;1" dur="0.5s" begin="5.8s" fill="freeze"/></text>
+</svg>
+</div>
+<div class="legend">
+<div class="legend-item"><span class="legend-color" style="background:#2d6cdf"></span> SYN / ACK</div>
+<div class="legend-item"><span class="legend-color" style="background:#27ae60"></span> SYN-ACK / 确认</div>
+<div class="legend-item"><span class="legend-color" style="background:#e67e22"></span> 数据 / 重传</div>
+<div class="legend-item"><span class="legend-dash"></span> 丢包路径</div>
+</div>
+<div class="footnote">动画循环周期 6s · 丢包后触发 RTO 重传 · 最终 ESTABLISHED</div>
+</div>
+<script>
+const svg=document.querySelector('svg');
+const anims=svg.querySelectorAll('animate,animateMotion');
+let t0=null;
+function loop(t){
+if(!t0)t0=t;
+const elapsed=(t-t0)/1000;
+const cycle=6;
+const pos=elapsed%cycle;
+anims.forEach(a=>{
+const begin=parseFloat(a.getAttribute('begin')||'0');
+const dur=parseFloat(a.getAttribute('dur')||'1');
+const end=begin+dur;
+if(pos>=begin&&pos<end){
+a.beginElement();
+}
+});
+requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

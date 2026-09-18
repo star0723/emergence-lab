@@ -1,0 +1,148 @@
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>蚁群觅食 · 路径强化</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#1a2a1a;display:flex;justify-content:center;align-items:center;min-height:100vh;font-family:system-ui,sans-serif}
+.card{background:#0d1f0d;border-radius:24px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,0.7)}
+svg{display:block;width:800px;height:500px;border-radius:16px;background:#1e3a1e;border:2px solid #3a6b3a}
+.legend{display:flex;justify-content:center;gap:30px;margin-top:12px;color:#c8e6c9;font-size:14px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block}
+</style>
+</head>
+<body>
+<div class="card">
+<svg id="antWorld" viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<radialGradient id="nestGlow" cx="50%" cy="50%" r="50%">
+<stop offset="0%" stop-color="#8B5A2B" stop-opacity="0.9"/>
+<stop offset="100%" stop-color="#5C3A1E" stop-opacity="0.3"/>
+</radialGradient>
+<radialGradient id="foodGlow" cx="50%" cy="50%" r="50%">
+<stop offset="0%" stop-color="#F4D03F" stop-opacity="0.9"/>
+<stop offset="100%" stop-color="#B7950B" stop-opacity="0.2"/>
+</radialGradient>
+</defs>
+<rect width="800" height="500" fill="#2E4A2E" rx="12"/>
+<circle cx="60" cy="60" r="8" fill="#3E6B3E" opacity="0.3"/>
+<circle cx="750" cy="420" r="12" fill="#3E6B3E" opacity="0.3"/>
+<circle cx="200" cy="400" r="6" fill="#3E6B3E" opacity="0.2"/>
+<circle cx="650" cy="80" r="10" fill="#3E6B3E" opacity="0.2"/>
+<circle cx="100" cy="250" r="28" fill="url(#nestGlow)" stroke="#4a2e1a" stroke-width="3"/>
+<circle cx="100" cy="250" r="16" fill="#3b2415"/>
+<ellipse cx="100" cy="250" rx="8" ry="5" fill="#1e120a"/>
+<circle cx="700" cy="250" r="22" fill="url(#foodGlow)" stroke="#7a5c00" stroke-width="3"/>
+<circle cx="700" cy="250" r="10" fill="#F1C40F"/>
+<circle cx="700" cy="250" r="4" fill="#D4AC0D"/>
+<path id="pherShortPath" d="M 128 250 Q 300 120 480 200 Q 600 260 678 250" fill="none" stroke="#4CAF50" stroke-width="8" stroke-linecap="round" stroke-dasharray="6 4">
+<animate attributeName="opacity" values="0.15;0.85;0.15" dur="20s" repeatCount="indefinite"/>
+<animate attributeName="stroke-width" values="8;11;8" dur="20s" repeatCount="indefinite"/>
+</path>
+<path id="pherLongPath" d="M 128 250 Q 250 420 450 380 Q 580 340 678 250" fill="none" stroke="#FF9800" stroke-width="6" stroke-linecap="round" stroke-dasharray="4 6">
+<animate attributeName="opacity" values="0.25;0.05;0.25" dur="20s" repeatCount="indefinite"/>
+<animate attributeName="stroke-width" values="6;4;6" dur="20s" repeatCount="indefinite"/>
+</path>
+<g id="ant1">
+<circle cx="0" cy="0" r="7" fill="#2E7D32"/>
+<circle cx="-4" cy="-2" r="3" fill="#1B5E20"/>
+<circle cx="-4" cy="2" r="3" fill="#1B5E20"/>
+<line x1="-7" y1="0" x2="-12" y2="-4" stroke="#1B5E20" stroke-width="1.5"/>
+<line x1="-7" y1="0" x2="-12" y2="4" stroke="#1B5E20" stroke-width="1.5"/>
+<animateMotion dur="8s" repeatCount="indefinite" rotate="auto" path="M 128 250 Q 300 120 480 200 Q 600 260 678 250" begin="0s"/>
+</g>
+<g id="ant2">
+<circle cx="0" cy="0" r="7" fill="#388E3C"/>
+<circle cx="-4" cy="-2" r="3" fill="#2E7D32"/>
+<circle cx="-4" cy="2" r="3" fill="#2E7D32"/>
+<line x1="-7" y1="0" x2="-12" y2="-4" stroke="#2E7D32" stroke-width="1.5"/>
+<line x1="-7" y1="0" x2="-12" y2="4" stroke="#2E7D32" stroke-width="1.5"/>
+<animateMotion dur="8s" repeatCount="indefinite" rotate="auto" path="M 128 250 Q 300 120 480 200 Q 600 260 678 250" begin="1s"/>
+</g>
+<g id="ant3">
+<circle cx="0" cy="0" r="7" fill="#43A047"/>
+<circle cx="-4" cy="-2" r="3" fill="#388E3C"/>
+<circle cx="-4" cy="2" r="3" fill="#388E3C"/>
+<line x1="-7" y1="0" x2="-12" y2="-4" stroke="#388E3C" stroke-width="1.5"/>
+<line x1="-7" y1="0" x2="-12" y2="4" stroke="#388E3C" stroke-width="1.5"/>
+<animateMotion dur="8s" repeatCount="indefinite" rotate="auto" path="M 128 250 Q 300 120 480 200 Q 600 260 678 250" begin="2s"/>
+</g>
+<g id="ant4">
+<circle cx="0" cy="0" r="7" fill="#4CAF50"/>
+<circle cx="-4" cy="-2" r="3" fill="#43A047"/>
+<circle cx="-4" cy="2" r="3" fill="#43A047"/>
+<line x1="-7" y1="0" x2="-12" y2="-4" stroke="#43A047" stroke-width="1.5"/>
+<line x1="-7" y1="0" x2="-12" y2="4" stroke="#43A047" stroke-width="1.5"/>
+<animateMotion dur="8s" repeatCount="indefinite" rotate="auto" path="M 128 250 Q 300 120 480 200 Q 600 260 678 250" begin="3s"/>
+</g>
+<g id="ant5">
+<circle cx="0" cy="0" r="7" fill="#E65100"/>
+<circle cx="-4" cy="-2" r="3" fill="#BF360C"/>
+<circle cx="-4" cy="2" r="3" fill="#BF360C"/>
+<line x1="-7" y1="0" x2="-12" y2="-4" stroke="#BF360C" stroke-width="1.5"/>
+<line x1="-7" y1="0" x2="-12" y2="4" stroke="#BF360C" stroke-width="1.5"/>
+<animateMotion dur="12s" repeatCount="indefinite" rotate="auto" path="M 128 250 Q 250 420 450 380 Q 580 340 678 250" begin="0s"/>
+</g>
+<g id="ant6">
+<circle cx="0" cy="0" r="7" fill="#F57C00"/>
+<circle cx="-4" cy="-2" r="3" fill="#E65100"/>
+<circle cx="-4" cy="2" r="3" fill="#E65100"/>
+<line x1="-7" y1="0" x2="-12" y2="-4" stroke="#E65100" stroke-width="1.5"/>
+<line x1="-7" y1="0" x2="-12" y2="4" stroke="#E65100" stroke-width="1.5"/>
+<animateMotion dur="12s" repeatCount="indefinite" rotate="auto" path="M 128 250 Q 250 420 450 380 Q 580 340 678 250" begin="4s"/>
+</g>
+<g id="ant7">
+<circle cx="0" cy="0" r="7" fill="#FF9800"/>
+<circle cx="-4" cy="-2" r="3" fill="#F57C00"/>
+<circle cx="-4" cy="2" r="3" fill="#F57C00"/>
+<line x1="-7" y1="0" x2="-12" y2="-4" stroke="#F57C00" stroke-width="1.5"/>
+<line x1="-7" y1="0" x2="-12" y2="4" stroke="#F57C00" stroke-width="1.5"/>
+<animateMotion dur="12s" repeatCount="indefinite" rotate="auto" path="M 128 250 Q 250 420 450 380 Q 580 340 678 250" begin="8s"/>
+</g>
+<circle cx="128" cy="250" r="5" fill="#888" opacity="0.5"/>
+<circle cx="678" cy="250" r="5" fill="#888" opacity="0.5"/>
+</svg>
+<div class="legend">
+<span><span class="dot" style="background:#4CAF50"></span>短路径·信息素增强</span>
+<span><span class="dot" style="background:#FF9800"></span>长路径·信息素挥发</span>
+<span><span class="dot" style="background:#2E7D32"></span>短路径蚂蚁</span>
+<span><span class="dot" style="background:#E65100"></span>长路径蚂蚁</span>
+</div>
+</div>
+<script>
+(function(){
+var shortPath=document.getElementById('pherShortPath');
+var longPath=document.getElementById('pherLongPath');
+var ants=document.querySelectorAll('g[id^="ant"]');
+var shortAnts=[ants[0],ants[1],ants[2],ants[3]];
+var longAnts=[ants[4],ants[5],ants[6]];
+var shortDur=8,longDur=12;
+var shortStart=[0,1,2,3];
+var longStart=[0,4,8];
+function getPointAtPath(path,frac){
+var len=path.getTotalLength();
+var pt=path.getPointAtLength(frac*len);
+return {x:pt.x,y:pt.y};
+}
+function updateTrail(){
+var time=performance.now()/1000;
+var shortFrac=(time%shortDur)/shortDur;
+var longFrac=(time%longDur)/longDur;
+var sp=document.getElementById('pherShortPath');
+var lp=document.getElementById('pherLongPath');
+var spLen=sp.getTotalLength();
+var lpLen=lp.getTotalLength();
+var spPt=sp.getPointAtLength(shortFrac*spLen);
+var lpPt=lp.getPointAtLength(longFrac*lpLen);
+var shortOpacity=0.15+0.7*shortFrac;
+var longOpacity=0.25-0.2*longFrac;
+sp.setAttribute('stroke-opacity',shortOpacity.toFixed(2));
+lp.setAttribute('stroke-opacity',longOpacity.toFixed(2));
+}
+setInterval(updateTrail,50);
+})();
+</script>
+</body>
+</html>
