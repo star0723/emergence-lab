@@ -1,0 +1,233 @@
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>蚁群觅食 · 路径强化</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #1a1e2a; display: flex; justify-content: center; align-items: center; min-height: 100vh; font-family: system-ui, sans-serif; }
+        .card { background: #0f131c; border-radius: 28px; padding: 20px; box-shadow: 0 20px 30px rgba(0,0,0,0.6); }
+        .wrap { position: relative; }
+        svg { display: block; width: 720px; height: 460px; border-radius: 18px; background: #232a36; }
+        .legend { display: flex; justify-content: space-between; color: #b7c2d0; font-size: 13px; padding: 10px 8px 0; letter-spacing: 0.3px; }
+        .legend span i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 6px; }
+        .legend .short i { background: #f5d742; box-shadow: 0 0 8px #f5d742; }
+        .legend .long i { background: #4f9cf0; box-shadow: 0 0 6px #4f9cf0; }
+        .stats { display: flex; gap: 24px; font-size: 13px; color: #a5b3c5; padding: 8px 10px 0; }
+        .stats span { background: #1d2532; padding: 4px 12px; border-radius: 30px; }
+        .stats .short-count { color: #f5d742; font-weight: 600; }
+        .stats .long-count { color: #4f9cf0; font-weight: 600; }
+        .note { color: #5f6c7e; font-size: 11px; text-align: center; padding-top: 6px; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <div class="wrap">
+        <svg id="scene" viewBox="0 0 720 460" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <radialGradient id="nestGlow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#3d4a5c" stop-opacity="0.9"/>
+                    <stop offset="100%" stop-color="#1c232e" stop-opacity="0.2"/>
+                </radialGradient>
+                <radialGradient id="foodGlow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#5a6b3a" stop-opacity="0.8"/>
+                    <stop offset="100%" stop-color="#1c232e" stop-opacity="0.1"/>
+                </radialGradient>
+            </defs>
+
+            <circle cx="90" cy="380" r="28" fill="url(#nestGlow)"/>
+            <circle cx="90" cy="380" r="16" fill="#2f3b4c" stroke="#9aa7b9" stroke-width="2"/>
+            <circle cx="90" cy="380" r="7" fill="#151b24"/>
+
+            <circle cx="640" cy="70" r="26" fill="url(#foodGlow)"/>
+            <circle cx="640" cy="70" r="14" fill="#4c5a3a" stroke="#b8c99a" stroke-width="2"/>
+            <circle cx="640" cy="70" r="5" fill="#1a1f14"/>
+
+            <path id="pherShort" d="M90 380 Q 210 280 330 190 T 640 70" fill="none" 
+                  stroke="#f5d742" stroke-width="5" stroke-dasharray="14 10" stroke-linecap="round" opacity="0.25">
+                <animate attributeName="stroke-dashoffset" from="240" to="0" dur="2.4s" repeatCount="indefinite" />
+            </path>
+
+            <path id="pherLong" d="M90 380 Q 110 250 150 150 Q 260 100 430 90 T 640 70" fill="none" 
+                  stroke="#4f9cf0" stroke-width="4" stroke-dasharray="10 14" stroke-linecap="round" opacity="0.15">
+                <animate attributeName="stroke-dashoffset" from="300" to="0" dur="3.8s" repeatCount="indefinite" />
+            </path>
+
+            <path d="M90 380 Q 210 280 330 190 T 640 70" fill="none" stroke="#ffffff" stroke-width="0.6" stroke-dasharray="3 6" opacity="0.15"/>
+            <path d="M90 380 Q 110 250 150 150 Q 260 100 430 90 T 640 70" fill="none" stroke="#ffffff" stroke-width="0.6" stroke-dasharray="3 6" opacity="0.1"/>
+
+            <g id="antsGroup"></g>
+
+            <text x="640" y="50" fill="#b8c99a" font-size="11" text-anchor="middle" font-weight="bold">🍎 食物</text>
+            <text x="90" y="415" fill="#9aa7b9" font-size="11" text-anchor="middle" font-weight="bold">🏠 巢穴</text>
+        </svg>
+
+        <div class="legend">
+            <span><i style="background:#f5d742"></i> 短路径 · 信息素增强</span>
+            <span><i style="background:#4f9cf0"></i> 长路径 · 信息素较弱</span>
+        </div>
+        <div class="stats">
+            <span>🐜 短路径: <span id="shortCount" class="short-count">0</span></span>
+            <span>🐜 长路径: <span id="longCount" class="long-count">0</span></span>
+        </div>
+        <div class="note">⏳ 信息素动态挥发 · 蚂蚁自适应选择</div>
+    </div>
+</div>
+
+<script>
+(function() {
+    const TOTAL_ANTS = 12;
+    const SHORT_PATH_ID = 'short';
+    const LONG_PATH_ID = 'long';
+    const PATH_SHORT = 'M90 380 Q 210 280 330 190 T 640 70';
+    const PATH_LONG = 'M90 380 Q 110 250 150 150 Q 260 100 430 90 T 640 70';
+
+    let pheromoneShort = 0.25;
+    let pheromoneLong = 0.15;
+    let ants = [];
+    let shortAnts = 0;
+    let longAnts = 0;
+    let lastTime = performance.now();
+
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    const antsGroup = document.getElementById('antsGroup');
+    const pherShort = document.getElementById('pherShort');
+    const pherLong = document.getElementById('pherLong');
+
+    function getPathLength(pathD) {
+        const tempPath = document.createElementNS(SVG_NS, 'path');
+        tempPath.setAttribute('d', pathD);
+        return tempPath.getTotalLength();
+    }
+
+    const LEN_SHORT = getPathLength(PATH_SHORT);
+    const LEN_LONG = getPathLength(PATH_LONG);
+
+    function getPointAt(pathType, t) {
+        const d = pathType === SHORT_PATH_ID ? PATH_SHORT : PATH_LONG;
+        const len = pathType === SHORT_PATH_ID ? LEN_SHORT : LEN_LONG;
+        const dist = Math.max(0, Math.min(len, t * len));
+        const tempPath = document.createElementNS(SVG_NS, 'path');
+        tempPath.setAttribute('d', d);
+        const point = tempPath.getPointAtLength(dist);
+        const dist2 = Math.min(len - 1, dist + 3);
+        const point2 = tempPath.getPointAtLength(dist2);
+        const angle = Math.atan2(point2.y - point.y, point2.x - point.x) * 180 / Math.PI;
+        return { x: point.x, y: point.y, angle: angle };
+    }
+
+    function selectPath() {
+        const shortW = Math.pow(pheromoneShort, 2.0) + 0.05;
+        const longW = Math.pow(pheromoneLong, 2.0) + 0.02;
+        const total = shortW + longW;
+        const r = Math.random() * total;
+        return r < shortW ? SHORT_PATH_ID : LONG_PATH_ID;
+    }
+
+    function createAntElement() {
+        const g = document.createElementNS(SVG_NS, 'g');
+        g.setAttribute('class', 'ant');
+        const body = document.createElementNS(SVG_NS, 'ellipse');
+        body.setAttribute('rx', '5'); body.setAttribute('ry', '3.5');
+        body.setAttribute('fill', '#1c1f26'); body.setAttribute('stroke', '#e0e6ed'); body.setAttribute('stroke-width', '1');
+        g.appendChild(body);
+        const head = document.createElementNS(SVG_NS, 'circle');
+        head.setAttribute('r', '2.8'); head.setAttribute('cx', '4');
+        head.setAttribute('fill', '#2a3140'); head.setAttribute('stroke', '#aab6c8'); head.setAttribute('stroke-width', '0.8');
+        g.appendChild(head);
+        const antenna1 = document.createElementNS(SVG_NS, 'line');
+        antenna1.setAttribute('x1', '5'); antenna1.setAttribute('y1', '-1.5');
+        antenna1.setAttribute('x2', '8'); antenna1.setAttribute('y2', '-4');
+        antenna1.setAttribute('stroke', '#c0ccda'); antenna1.setAttribute('stroke-width', '0.7');
+        g.appendChild(antenna1);
+        const antenna2 = document.createElementNS(SVG_NS, 'line');
+        antenna2.setAttribute('x1', '5'); antenna2.setAttribute('y1', '1.5');
+        antenna2.setAttribute('x2', '8'); antenna2.setAttribute('y2', '4');
+        antenna2.setAttribute('stroke', '#c0ccda'); antenna2.setAttribute('stroke-width', '0.7');
+        g.appendChild(antenna2);
+        return g;
+    }
+
+    function initAnts() {
+        for (let i = 0; i < TOTAL_ANTS; i++) {
+            const useShort = i % 2 === 0;
+            const ant = {
+                id: i,
+                pathType: useShort ? SHORT_PATH_ID : LONG_PATH_ID,
+                progress: Math.random() * 0.3,
+                speed: 0.002 + Math.random() * 0.0015,
+                el: null,
+                dir: 1,
+                arrived: false
+            };
+            const g = createAntElement();
+            const pos = getPointAt(ant.pathType, ant.progress);
+            g.setAttribute('transform', `translate(${pos.x}, ${pos.y}) rotate(${pos.angle})`);
+            antsGroup.appendChild(g);
+            ant.el = g;
+            ants.push(ant);
+        }
+        updateStats();
+    }
+
+    function updateStats() {
+        let short = 0, long = 0;
+        for (let ant of ants) {
+            if (ant.pathType === SHORT_PATH_ID) short++;
+            else long++;
+        }
+        shortAnts = short;
+        longAnts = long;
+        document.getElementById('shortCount').innerText = short;
+        document.getElementById('longCount').innerText = long;
+    }
+
+    function updatePheromone(dt) {
+        const total = pheromoneShort + pheromoneLong;
+        const antShortFactor = pheromoneShort / total;
+        const antLongFactor = pheromoneLong / total;
+        pheromoneShort += (antShortFactor * 0.12 * dt) - (0.01 * dt);
+        pheromoneLong += (antLongFactor * 0.02 * dt) - (0.04 * dt);
+        pheromoneShort = Math.min(0.95, Math.max(0.1, pheromoneShort));
+        pheromoneLong = Math.min(0.7, Math.max(0.05, pheromoneLong));
+
+        const shortOpacity = 0.25 + (pheromoneShort - 0.25) * 2.5;
+        const longOpacity = 0.15 - (pheromoneLong - 0.15) * 2.0;
+        pherShort.setAttribute('opacity', Math.min(0.9, Math.max(0.2, shortOpacity)));
+        pherLong.setAttribute('opacity', Math.min(0.5, Math.max(0.05, longOpacity)));
+        pherShort.setAttribute('stroke-width', 5 + (pheromoneShort - 0.25) * 12);
+        pherLong.setAttribute('stroke-width', 4 - (pheromoneLong - 0.15) * 8);
+    }
+
+    function updateAnts(dt) {
+        for (let ant of ants) {
+            ant.progress += ant.speed * ant.dir * dt * 60;
+            if (ant.dir === 1 && ant.progress >= 1.0) {
+                ant.progress = 1.0;
+                ant.dir = -1;
+            } else if (ant.dir === -1 && ant.progress <= 0.0) {
+                ant.progress = 0.0;
+                ant.dir = 1;
+                ant.pathType = selectPath();
+            }
+
+            const pos = getPointAt(ant.pathType, ant.progress);
+            ant.el.setAttribute('transform', `translate(${pos.x}, ${pos.y}) rotate(${pos.angle})`);
+        }
+        updateStats();
+    }
+
+    function animate(now) {
+        const dt = Math.min(0.1, (now - lastTime) / 1000);
+        lastTime = now;
+        updatePheromone(dt);
+        updateAnts(dt);
+        requestAnimationFrame(animate);
+    }
+
+    initAnts();
+    requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>

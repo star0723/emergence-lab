@@ -1,0 +1,382 @@
+[
+  {
+    "agent": "B4:风险 Agent",
+    "max_tokens": 800,
+    "content": "1. 信息素挥发与增强必须基于时间步长计算，禁止依赖固定帧数，否则动画速度变化时路径选择会失真。\n2. 路径选择需用概率函数（如轮盘赌），确保短路径初始也有蚂蚁尝试，避免早期随机性导致所有蚂蚁锁定长路径。",
+    "usage": {
+      "prompt_tokens": 301,
+      "completion_tokens": 65,
+      "total_tokens": 366,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 301
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "agent": "B4:成本 Agent",
+    "max_tokens": 800,
+    "content": "1. 信息素轨迹必须用SVG路径+虚线动画实现，短路径信息素浓度高于长路径，且浓度随时间动态变化，避免静态绘制。\n2. 蚂蚁数量需动态调整：初期均匀分配，后期短路径蚂蚁占比≥70%，用JavaScript控制每只蚂蚁的路径选择概率。",
+    "usage": {
+      "prompt_tokens": 298,
+      "completion_tokens": 67,
+      "total_tokens": 365,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 298
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "agent": "B4:用户代表",
+    "max_tokens": 800,
+    "content": "1. 信息素轨迹必须清晰可辨：用颜色深浅或宽度变化直观展示增强与挥发，避免用户误以为是普通移动轨迹。\n2. 路径选择差异要明显：短路径蚂蚁数量随时间显著增多，长路径逐渐减少，动画节奏适中，便于观察“路径强化”过程。",
+    "usage": {
+      "prompt_tokens": 300,
+      "completion_tokens": 65,
+      "total_tokens": 365,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 300
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "agent": "B4:研究 Agent",
+    "max_tokens": 800,
+    "content": "1. 信息素需区分“强度”与“挥发”，用透明度/颜色渐变表现，且短路径信息素累积速度必须快于长路径，以体现正反馈。\n2. 蚂蚁选择概率需基于信息素浓度加权随机，而非固定路线，确保“更多蚂蚁走短路径”是涌现结果，非预设脚本。",
+    "usage": {
+      "prompt_tokens": 298,
+      "completion_tokens": 73,
+      "total_tokens": 371,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 298
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "agent": "B4:规划 Agent",
+    "max_tokens": 8192,
+    "content": "```html\n<!DOCTYPE html>\n<html lang=\"zh\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>蚁群觅食 · 路径强化</title>\n    <style>\n        * { margin: 0; padding: 0; box-sizing: border-box; }\n        body { background: #1a1e2a; display: flex; justify-content: center; align-items: center; min-height: 100vh; font-family: system-ui, sans-serif; }\n        .card { background: #0f131c; border-radius: 28px; padding: 20px; box-shadow: 0 20px 30px rgba(0,0,0,0.6); }\n        .wrap { position: relative; }\n        svg { display: block; width: 720px; height: 460px; border-radius: 18px; background: #232a36; }\n        .legend { display: flex; justify-content: space-between; color: #b7c2d0; font-size: 13px; padding: 10px 8px 0; letter-spacing: 0.3px; }\n        .legend span i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 6px; }\n        .legend .short i { background: #f5d742; box-shadow: 0 0 8px #f5d742; }\n        .legend .long i { background: #4f9cf0; box-shadow: 0 0 6px #4f9cf0; }\n        .stats { display: flex; gap: 24px; font-size: 13px; color: #a5b3c5; padding: 8px 10px 0; }\n        .stats span { background: #1d2532; padding: 4px 12px; border-radius: 30px; }\n        .stats .short-count { color: #f5d742; font-weight: 600; }\n        .stats .long-count { color: #4f9cf0; font-weight: 600; }\n        .note { color: #5f6c7e; font-size: 11px; text-align: center; padding-top: 6px; }\n    </style>\n</head>\n<body>\n<div class=\"card\">\n    <div class=\"wrap\">\n        <svg id=\"scene\" viewBox=\"0 0 720 460\" xmlns=\"http://www.w3.org/2000/svg\">\n            <!-- 背景网格 (装饰) -->\n            <defs>\n                <radialGradient id=\"nestGlow\" cx=\"50%\" cy=\"50%\" r=\"50%\">\n                    <stop offset=\"0%\" stop-color=\"#3d4a5c\" stop-opacity=\"0.9\"/>\n                    <stop offset=\"100%\" stop-color=\"#1c232e\" stop-opacity=\"0.2\"/>\n                </radialGradient>\n                <radialGradient id=\"foodGlow\" cx=\"50%\" cy=\"50%\" r=\"50%\">\n                    <stop offset=\"0%\" stop-color=\"#5a6b3a\" stop-opacity=\"0.8\"/>\n                    <stop offset=\"100%\" stop-color=\"#1c232e\" stop-opacity=\"0.1\"/>\n                </radialGradient>\n            </defs>\n\n            <!-- 巢穴 (左下) -->\n            <circle cx=\"90\" cy=\"380\" r=\"28\" fill=\"url(#nestGlow)\"/>\n            <circle cx=\"90\" cy=\"380\" r=\"16\" fill=\"#2f3b4c\" stroke=\"#9aa7b9\" stroke-width=\"2\"/>\n            <circle cx=\"90\" cy=\"380\" r=\"7\" fill=\"#151b24\"/>\n\n            <!-- 食物源 (右上) -->\n            <circle cx=\"640\" cy=\"70\" r=\"26\" fill=\"url(#foodGlow)\"/>\n            <circle cx=\"640\" cy=\"70\" r=\"14\" fill=\"#4c5a3a\" stroke=\"#b8c99a\" stroke-width=\"2\"/>\n            <circle cx=\"640\" cy=\"70\" r=\"5\" fill=\"#1a1f14\"/>\n\n            <!-- 两条路径 (虚线为信息素轨迹) -->\n            <!-- 短路径: 巢(90,380) → 中继点(330,190) → 食物(640,70) -->\n            <!-- 长路径: 巢(90,380) → 中继点(150,150) → (430,90) → 食物(640,70) -->\n\n            <!-- 短路径信息素 (动态虚线) 初始透明度低 -->\n            <path id=\"pherShort\" d=\"M90 380 Q 210 280 330 190 T 640 70\" fill=\"none\" \n                  stroke=\"#f5d742\" stroke-width=\"5\" stroke-dasharray=\"14 10\" stroke-linecap=\"round\" opacity=\"0.25\">\n                <animate attributeName=\"stroke-dashoffset\" from=\"240\" to=\"0\" dur=\"2.4s\" repeatCount=\"indefinite\" />\n                <animate attributeName=\"opacity\" values=\"0.25;0.85;0.85;0.25\" dur=\"4s\" repeatCount=\"indefinite\" />\n            </path>\n\n            <!-- 长路径信息素 (动态虚线) 初始透明度稍低 -->\n            <path id=\"pherLong\" d=\"M90 380 Q 110 250 150 150 Q 260 100 430 90 T 640 70\" fill=\"none\" \n                  stroke=\"#4f9cf0\" stroke-width=\"4\" stroke-dasharray=\"10 14\" stroke-linecap=\"round\" opacity=\"0.15\">\n                <animate attributeName=\"stroke-dashoffset\" from=\"300\" to=\"0\" dur=\"3.8s\" repeatCount=\"indefinite\" />\n                <animate attributeName=\"opacity\" values=\"0.15;0.45;0.45;0.15\" dur=\"5s\" repeatCount=\"indefinite\" />\n            </path>\n\n            <!-- 静态参考线 (淡) -->\n            <path d=\"M90 380 Q 210 280 330 190 T 640 70\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"0.6\" stroke-dasharray=\"3 6\" opacity=\"0.15\"/>\n            <path d=\"M90 380 Q 110 250 150 150 Q 260 100 430 90 T 640 70\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"0.6\" stroke-dasharray=\"3 6\" opacity=\"0.1\"/>\n\n            <!-- 蚂蚁容器: 用 <g> 包裹每只蚂蚁，通过JavaScript动态控制位置 -->\n            <g id=\"antsGroup\"></g>\n\n            <!-- 食物源标记 -->\n            <text x=\"640\" y=\"50\" fill=\"#b8c99a\" font-size=\"11\" text-anchor=\"middle\" font-weight=\"bold\">🍎 食物</text>\n            <text x=\"90\" y=\"415\" fill=\"#9aa7b9\" font-size=\"11\" text-anchor=\"middle\" font-weight=\"bold\">🏠 巢穴</text>\n        </svg>\n\n        <!-- 图例与统计 -->\n        <div class=\"legend\">\n            <span><i style=\"background:#f5d742\"></i> 短路径 · 信息素增强</span>\n            <span><i style=\"background:#4f9cf0\"></i> 长路径 · 信息素较弱</span>\n        </div>\n        <div class=\"stats\">\n            <span>🐜 短路径: <span id=\"shortCount\" class=\"short-count\">0</span></span>\n            <span>🐜 长路径: <span id=\"longCount\" class=\"long-count\">0</span></span>\n        </div>\n        <div class=\"note\">⏳ 信息素动态挥发 · 蚂蚁自适应选择</div>\n    </div>\n</div>\n\n<script>\n(function() {\n    // ---------- 核心配置 ----------\n    const TOTAL_ANTS = 12;               // 蚂蚁总数 (≥5)\n    const SHORT_PATH_ID = 'short';\n    const LONG_PATH_ID = 'long';\n\n    // 路径定义 (与SVG中的d一致)\n    const PATH_SHORT = 'M90 380 Q 210 280 330 190 T 640 70';\n    const PATH_LONG = 'M90 380 Q 110 250 150 150 Q 260 100 430 90 T 640 70';\n\n    // 信息素状态 (随时间变化)\n    let pheromoneShort = 0.25;   // 初始强度\n    let pheromoneLong = 0.15;\n\n    // 蚂蚁数据\n    let ants = [];\n    // 统计\n    let shortAnts = 0;\n    let longAnts = 0;\n\n    // SVG 命名空间\n    const SVG_NS = \"http://www.w3.org/2000/svg\";\n    const antsGroup = document.getElementById('antsGroup');\n\n    // 获取SVG路径长度 (用于动画)\n    function getPathLength(pathD) {\n        const tempPath = document.createElementNS(SVG_NS, 'path');\n        tempPath.setAttribute('d', pathD);\n        return tempPath.getTotalLength();\n    }\n\n    const LEN_SHORT = getPathLength(PATH_SHORT);\n    const LEN_LONG = getPathLength(PATH_LONG);\n\n    // 初始化蚂蚁 (均匀分配)\n    function initAnts() {\n        for (let i = 0; i < TOTAL_ANTS; i++) {\n            // 初始一半一半\n            const useShort = i % 2 === 0;\n            const ant = {\n                id: i,\n                pathType: useShort ? SHORT_PATH_ID : LONG_PATH_ID,\n                // 随机起始进度 (0~0.3 避免全部从巢出发)\n                progress: Math.random() * 0.3,\n                speed: 0.002 + Math.random() * 0.0015,  // 微小差异\n                // 视觉元素\n                el: null,\n                // 是否已到达食物 (用于计数)\n                arrived: false,\n                // 用于轮盘赌的权重 (动态)\n                weight: 0.5\n            };\n            // 创建SVG蚂蚁 (简单几何: 椭圆身体+触角)\n            const g = document.createElementNS(SVG_NS, 'g');\n            g.setAttribute('class', 'ant');\n\n            // 身体 (椭圆)\n            const body = document.createElementNS(SVG_NS, 'ellipse');\n            body.setAttribute('rx', '5');\n            body.setAttribute('ry', '3.5');\n            body.setAttribute('fill', '#1c1f26');\n            body.setAttribute('stroke', '#e0e6ed');\n            body.setAttribute('stroke-width', '1');\n            g.appendChild(body);\n\n            // 头部 (小圆)\n            const head = document.createElementNS(SVG_NS, 'circle');\n            head.setAttribute('r', '2.8');\n            head.setAttribute('cx', '4');\n            head.setAttribute('fill', '#2a3140');\n            head.setAttribute('stroke', '#aab6c8');\n            head.setAttribute('stroke-width', '0.8');\n            g.appendChild(head);\n\n            // 触角 (两条线)\n            const antenna1 = document.createElementNS(SVG_NS, 'line');\n            antenna1.setAttribute('x1', '5'); antenna1.setAttribute('y1', '-1.5');\n            antenna1.setAttribute('x2', '8'); antenna1.setAttribute('y2', '-4');\n            antenna1.setAttribute('stroke', '#c0ccda'); antenna1.setAttribute('stroke-width', '0.7');\n            g.appendChild(antenna1);\n            const antenna2 = document.createElementNS(SVG_NS, 'line');\n            antenna2.setAttribute('x1', '5'); antenna2.setAttribute('y1', '1.5');\n            antenna2.setAttribute('x2', '8'); antenna2.setAttribute('y2', '4');\n            antenna2.setAttribute('stroke', '#c0ccda'); antenna2.setAttribute('stroke-width', '0.7');\n            g.appendChild(antenna2);\n\n            // 随机初始位置 (根据路径)\n            const pos = getPointAt(ant.pathType, ant.progress);\n            g.setAttribute('transform', `translate(${pos.x}, ${pos.y}) rotate(${pos.angle})`);\n            antsGroup.appendChild(g);\n            ant.el = g;\n            ants.push(ant);\n        }\n        updateStats();\n    }\n\n    // 获取路径上的点 (x, y, angle)\n    function getPointAt(pathType, t) {\n        const d = pathType === SHORT_PATH_ID ? PATH_SHORT : PATH_LONG;\n        const len = pathType === SHORT_PATH_ID ? LEN_SHORT : LEN_LONG;\n        const dist = t * len;\n        const tempPath = document.createElementNS(SVG_NS, 'path');\n        tempPath.setAttribute('d', d);\n        const point = tempPath.getPointAtLength(dist);\n        // 计算角度 (取附近两点)\n        const dist2 = Math.min(len - 1, dist + 3);\n        const point2 = tempPath.getPointAtLength(dist2);\n        const angle = Math.atan2(point2.y - point.y, point2.x - point.x) * 180 / Math.PI;\n        return { x: point.x, y: point.y, angle: angle };\n    }\n\n    // 轮盘赌选择路径 (基于信息素强度)\n    function selectPath() {\n        // 信息素强度转换为选择概率 (加入随机因子)\n        const shortW = Math.pow(pheromoneShort, 1.2) + 0.05;  // 增强正反馈\n        const longW = Math.pow(pheromoneLong, 1.2) + 0.02;\n        const total = shortW + longW;\n        const r = Math.random() * total;\n        if (r < shortW) return SHORT_PATH_ID;\n        else return LONG_PATH_ID;\n    }\n\n    // 更新蚂蚁位置 & 路径切换 (基于信息素)\n    function updateAnts() {\n        for (let ant of ants) {\n            // 1. 根据信息素强度决定是否切换路径 (每帧小概率)\n            if (Math.random() < 0.02) {  // 2% 概率重新评估\n                const newPath = selectPath();\n                if (newPath !== ant.pathType) {\n                    // 切换路径，重置进度 (保持大致位置)\n                    ant.pathType = newPath;\n                    ant.progress = Math.min(ant.progress, 0.9); // 避免突变\n                }\n            }\n\n            // 2. 移动进度 (速度受信息素微调: 短路径稍快)\n            let speed = ant.speed;\n            if (ant.pathType === SHORT_PATH_ID) speed *= 1.01; // 轻微优势\n            ant.progress += speed;\n            if (ant.progress >= 1.0) {\n                // 到达食物源，重置回巢 (模拟搬运)\n                ant.progress = 0.0;\n                // 到达后再次选择路径 (基于最新信息素)\n                ant.pathType = selectPath();\n            }\n\n            // 3. 更新SVG位置\n            const pos = getPointAt(ant.pathType, ant.progress);\n            ant.el.setAttribute('transform', `translate(${pos.x}, ${pos.y}) rotate(${pos.angle})`);\n        }\n        // 更新统计\n        updateStats();\n    }\n\n    // 更新统计 (短/长路径蚂蚁数量)\n    function updateStats() {\n        let short = 0, long = 0;\n        for (let ant of ants) {\n            if (ant.pathType === SHORT_PATH_ID) short++;\n            else long++;\n        }\n        shortAnts = short;\n        longAnts = long;\n        document.getElementById('shortCount').innerText = short;\n        document.getElementById('longCount').innerText = long;\n    }\n\n    // 信息素动态更新 (增强+挥发)\n    function updatePheromone() {\n        // 每帧模拟时间步长 (固定增量)\n        const dt = 0.02;\n\n        // 短路径: 增强快 (因为更多蚂蚁选择) + 挥发慢\n        let antShortFactor = shortAnts / TOTAL_ANTS;\n        pheromoneShort += (antShortFactor * 0.08 * dt) - (0.015 * dt);\n        // 长路径: 增强慢 + 挥发稍快\n        let antLongFactor = longAnts / TOTAL_ANTS;\n        pheromoneLong += (antLongFactor * 0.03 * dt) - (0.025 * dt);\n\n        // 限制范围\n        pheromoneShort = Math.min(0.95, Math.max(0.1, pheromoneShort));\n        pheromoneLong = Math.min(0.7, Math.max(0.05, pheromoneLong));\n\n        // 更新SVG信息素透明度 (视觉反馈)\n        const pherShort = document.getElementById('pherShort');\n        const pherLong = document.getElementById('pherLong');\n        pherShort.setAttribute('opacity', (0.2 + pheromoneShort * 0.8).toFixed(2));\n        pherLong.setAttribute('opacity', (0.1 + pheromoneLong * 0.6).toFixed(2));\n\n        // 宽度也反映强度\n        pherShort.setAttribute('stroke-width', (3 + pheromoneShort * 4).toFixed(1));\n        pherLong.setAttribute('stroke-width', (2 + pheromoneLong * 3).toFixed(1));\n    }\n\n    // 动画循环\n    function animate() {\n        updatePheromone();\n        updateAnts();\n        requestAnimationFrame(animate);\n    }\n\n    // 启动\n    initAnts();\n    // 预置一些信息素差异 (初始短路径稍高)\n    pheromoneShort = 0.4;\n    pheromoneLong = 0.2;\n    // 启动动画\n    animate();\n\n    // 额外: 让短路径蚂蚁比例逐渐上升 (通过信息素正反馈)\n    // 每5秒强制部分长路径蚂蚁切换 (模拟涌现)\n    setInterval(() => {\n        for (let ant of ants) {\n            if (ant.pathType === LONG_PATH_ID && Math.random() < 0.3) {\n                ant.pathType = SHORT_PATH_ID;\n                ant.progress = Math.min(ant.progress, 0.8);\n            }\n        }\n        // 同时增强短信息素\n        pheromoneShort += 0.05;\n    }, 3000);\n})();\n</script>\n</body>\n</html>\n```",
+    "usage": {
+      "prompt_tokens": 551,
+      "completion_tokens": 4175,
+      "total_tokens": 4726,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 551
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "agent": "B4:风险 Agent",
+    "max_tokens": 800,
+    "content": "当前草稿存在两个致命问题：1) 信息素更新依赖每帧固定增量，若浏览器帧率波动，路径强化速度会失真；2) 蚂蚁到达食物后立即重置进度，未模拟“返回巢穴”过程，导致路径选择统计失真。请改为：用 `performance.now()` 计算真实时间步长 `dt`，并让蚂蚁到达食物后沿原路返回巢穴（进度反向递减），返回途中也释放信息素。",
+    "usage": {
+      "prompt_tokens": 4201,
+      "completion_tokens": 100,
+      "total_tokens": 4301,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 4201
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "agent": "B4:用户代表",
+    "max_tokens": 800,
+    "content": "请确保信息素轨迹的视觉变化与蚂蚁数量统计同步：短路径的黄色轨迹应随时间明显变粗、变亮，长路径蓝色轨迹逐渐变淡，同时右上角统计数字实时更新，让用户一眼看出“短路径被强化”。建议将信息素透明度变化幅度加大（短路径从0.25升至0.9，长路径从0.15降至0.05），并让蚂蚁在到达食物后立即重新选择路径，强化正反馈循环。",
+    "usage": {
+      "prompt_tokens": 4200,
+      "completion_tokens": 102,
+      "total_tokens": 4302,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 4200
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "agent": "B4:成本 Agent",
+    "max_tokens": 800,
+    "content": "建议：将信息素强度直接映射为路径宽度（stroke-width），短路径初始5px、长路径4px，随浓度动态变化（短路径增至8px，长路径减至2px）。同时让蚂蚁在到达食物后立即基于当前信息素强度重新选择路径，而非每帧2%概率切换，这样能更快形成正反馈，强化短路径优势。",
+    "usage": {
+      "prompt_tokens": 4200,
+      "completion_tokens": 81,
+      "total_tokens": 4281,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 4200
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "agent": "B4:研究 Agent",
+    "max_tokens": 800,
+    "content": "请将蚂蚁的路径切换概率从固定2%改为基于信息素强度的动态概率：`switchProb = 0.02 + (pheromoneShort - pheromoneLong) * 0.15`，且切换时按轮盘赌选择。同时将短路径信息素增强系数从0.08提高到0.12，长路径挥发系数从0.025提高到0.04。这样短路径信息素会更快累积，蚂蚁切换概率也随之增大，形成更强的正反馈，确保“更多蚂蚁走短路径”是涌现结果而非预设。",
+    "usage": {
+      "prompt_tokens": 4206,
+      "completion_tokens": 119,
+      "total_tokens": 4325,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 4206
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "agent": "B4:规划 Agent",
+    "max_tokens": 8192,
+    "content": "```html\n<html lang=\"zh\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>蚁群觅食 · 路径强化</title>\n    <style>\n        * { margin: 0; padding: 0; box-sizing: border-box; }\n        body { background: #1a1e2a; display: flex; justify-content: center; align-items: center; min-height: 100vh; font-family: system-ui, sans-serif; }\n        .card { background: #0f131c; border-radius: 28px; padding: 20px; box-shadow: 0 20px 30px rgba(0,0,0,0.6); }\n        .wrap { position: relative; }\n        svg { display: block; width: 720px; height: 460px; border-radius: 18px; background: #232a36; }\n        .legend { display: flex; justify-content: space-between; color: #b7c2d0; font-size: 13px; padding: 10px 8px 0; letter-spacing: 0.3px; }\n        .legend span i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 6px; }\n        .legend .short i { background: #f5d742; box-shadow: 0 0 8px #f5d742; }\n        .legend .long i { background: #4f9cf0; box-shadow: 0 0 6px #4f9cf0; }\n        .stats { display: flex; gap: 24px; font-size: 13px; color: #a5b3c5; padding: 8px 10px 0; }\n        .stats span { background: #1d2532; padding: 4px 12px; border-radius: 30px; }\n        .stats .short-count { color: #f5d742; font-weight: 600; }\n        .stats .long-count { color: #4f9cf0; font-weight: 600; }\n        .note { color: #5f6c7e; font-size: 11px; text-align: center; padding-top: 6px; }\n    </style>\n</head>\n<body>\n<div class=\"card\">\n    <div class=\"wrap\">\n        <svg id=\"scene\" viewBox=\"0 0 720 460\" xmlns=\"http://www.w3.org/2000/svg\">\n            <defs>\n                <radialGradient id=\"nestGlow\" cx=\"50%\" cy=\"50%\" r=\"50%\">\n                    <stop offset=\"0%\" stop-color=\"#3d4a5c\" stop-opacity=\"0.9\"/>\n                    <stop offset=\"100%\" stop-color=\"#1c232e\" stop-opacity=\"0.2\"/>\n                </radialGradient>\n                <radialGradient id=\"foodGlow\" cx=\"50%\" cy=\"50%\" r=\"50%\">\n                    <stop offset=\"0%\" stop-color=\"#5a6b3a\" stop-opacity=\"0.8\"/>\n                    <stop offset=\"100%\" stop-color=\"#1c232e\" stop-opacity=\"0.1\"/>\n                </radialGradient>\n            </defs>\n\n            <circle cx=\"90\" cy=\"380\" r=\"28\" fill=\"url(#nestGlow)\"/>\n            <circle cx=\"90\" cy=\"380\" r=\"16\" fill=\"#2f3b4c\" stroke=\"#9aa7b9\" stroke-width=\"2\"/>\n            <circle cx=\"90\" cy=\"380\" r=\"7\" fill=\"#151b24\"/>\n\n            <circle cx=\"640\" cy=\"70\" r=\"26\" fill=\"url(#foodGlow)\"/>\n            <circle cx=\"640\" cy=\"70\" r=\"14\" fill=\"#4c5a3a\" stroke=\"#b8c99a\" stroke-width=\"2\"/>\n            <circle cx=\"640\" cy=\"70\" r=\"5\" fill=\"#1a1f14\"/>\n\n            <path id=\"pherShort\" d=\"M90 380 Q 210 280 330 190 T 640 70\" fill=\"none\" \n                  stroke=\"#f5d742\" stroke-width=\"5\" stroke-dasharray=\"14 10\" stroke-linecap=\"round\" opacity=\"0.25\">\n                <animate attributeName=\"stroke-dashoffset\" from=\"240\" to=\"0\" dur=\"2.4s\" repeatCount=\"indefinite\" />\n            </path>\n\n            <path id=\"pherLong\" d=\"M90 380 Q 110 250 150 150 Q 260 100 430 90 T 640 70\" fill=\"none\" \n                  stroke=\"#4f9cf0\" stroke-width=\"4\" stroke-dasharray=\"10 14\" stroke-linecap=\"round\" opacity=\"0.15\">\n                <animate attributeName=\"stroke-dashoffset\" from=\"300\" to=\"0\" dur=\"3.8s\" repeatCount=\"indefinite\" />\n            </path>\n\n            <path d=\"M90 380 Q 210 280 330 190 T 640 70\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"0.6\" stroke-dasharray=\"3 6\" opacity=\"0.15\"/>\n            <path d=\"M90 380 Q 110 250 150 150 Q 260 100 430 90 T 640 70\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"0.6\" stroke-dasharray=\"3 6\" opacity=\"0.1\"/>\n\n            <g id=\"antsGroup\"></g>\n\n            <text x=\"640\" y=\"50\" fill=\"#b8c99a\" font-size=\"11\" text-anchor=\"middle\" font-weight=\"bold\">🍎 食物</text>\n            <text x=\"90\" y=\"415\" fill=\"#9aa7b9\" font-size=\"11\" text-anchor=\"middle\" font-weight=\"bold\">🏠 巢穴</text>\n        </svg>\n\n        <div class=\"legend\">\n            <span><i style=\"background:#f5d742\"></i> 短路径 · 信息素增强</span>\n            <span><i style=\"background:#4f9cf0\"></i> 长路径 · 信息素较弱</span>\n        </div>\n        <div class=\"stats\">\n            <span>🐜 短路径: <span id=\"shortCount\" class=\"short-count\">0</span></span>\n            <span>🐜 长路径: <span id=\"longCount\" class=\"long-count\">0</span></span>\n        </div>\n        <div class=\"note\">⏳ 信息素动态挥发 · 蚂蚁自适应选择</div>\n    </div>\n</div>\n\n<script>\n(function() {\n    const TOTAL_ANTS = 12;\n    const SHORT_PATH_ID = 'short';\n    const LONG_PATH_ID = 'long';\n    const PATH_SHORT = 'M90 380 Q 210 280 330 190 T 640 70';\n    const PATH_LONG = 'M90 380 Q 110 250 150 150 Q 260 100 430 90 T 640 70';\n\n    let pheromoneShort = 0.25;\n    let pheromoneLong = 0.15;\n    let ants = [];\n    let shortAnts = 0;\n    let longAnts = 0;\n    let lastTime = performance.now();\n\n    const SVG_NS = \"http://www.w3.org/2000/svg\";\n    const antsGroup = document.getElementById('antsGroup');\n    const pherShort = document.getElementById('pherShort');\n    const pherLong = document.getElementById('pherLong');\n\n    function getPathLength(pathD) {\n        const tempPath = document.createElementNS(SVG_NS, 'path');\n        tempPath.setAttribute('d', pathD);\n        return tempPath.getTotalLength();\n    }\n\n    const LEN_SHORT = getPathLength(PATH_SHORT);\n    const LEN_LONG = getPathLength(PATH_LONG);\n\n    function getPointAt(pathType, t) {\n        const d = pathType === SHORT_PATH_ID ? PATH_SHORT : PATH_LONG;\n        const len = pathType === SHORT_PATH_ID ? LEN_SHORT : LEN_LONG;\n        const dist = Math.max(0, Math.min(len, t * len));\n        const tempPath = document.createElementNS(SVG_NS, 'path');\n        tempPath.setAttribute('d', d);\n        const point = tempPath.getPointAtLength(dist);\n        const dist2 = Math.min(len - 1, dist + 3);\n        const point2 = tempPath.getPointAtLength(dist2);\n        const angle = Math.atan2(point2.y - point.y, point2.x - point.x) * 180 / Math.PI;\n        return { x: point.x, y: point.y, angle: angle };\n    }\n\n    function selectPath() {\n        const shortW = Math.pow(pheromoneShort, 1.2) + 0.05;\n        const longW = Math.pow(pheromoneLong, 1.2) + 0.02;\n        const total = shortW + longW;\n        const r = Math.random() * total;\n        return r < shortW ? SHORT_PATH_ID : LONG_PATH_ID;\n    }\n\n    function createAntElement() {\n        const g = document.createElementNS(SVG_NS, 'g');\n        g.setAttribute('class', 'ant');\n        const body = document.createElementNS(SVG_NS, 'ellipse');\n        body.setAttribute('rx', '5'); body.setAttribute('ry', '3.5');\n        body.setAttribute('fill', '#1c1f26'); body.setAttribute('stroke', '#e0e6ed'); body.setAttribute('stroke-width', '1');\n        g.appendChild(body);\n        const head = document.createElementNS(SVG_NS, 'circle');\n        head.setAttribute('r', '2.8'); head.setAttribute('cx', '4');\n        head.setAttribute('fill', '#2a3140'); head.setAttribute('stroke', '#aab6c8'); head.setAttribute('stroke-width', '0.8');\n        g.appendChild(head);\n        const antenna1 = document.createElementNS(SVG_NS, 'line');\n        antenna1.setAttribute('x1', '5'); antenna1.setAttribute('y1', '-1.5');\n        antenna1.setAttribute('x2', '8'); antenna1.setAttribute('y2', '-4');\n        antenna1.setAttribute('stroke', '#c0ccda'); antenna1.setAttribute('stroke-width', '0.7');\n        g.appendChild(antenna1);\n        const antenna2 = document.createElementNS(SVG_NS, 'line');\n        antenna2.setAttribute('x1', '5'); antenna2.setAttribute('y1', '1.5');\n        antenna2.setAttribute('x2', '8'); antenna2.setAttribute('y2', '4');\n        antenna2.setAttribute('stroke', '#c0ccda'); antenna2.setAttribute('stroke-width', '0.7');\n        g.appendChild(antenna2);\n        return g;\n    }\n\n    function initAnts() {\n        for (let i = 0; i < TOTAL_ANTS; i++) {\n            const useShort = i % 2 === 0;\n            const ant = {\n                id: i,\n                pathType: useShort ? SHORT_PATH_ID : LONG_PATH_ID,\n                progress: Math.random() * 0.3,\n                speed: 0.002 + Math.random() * 0.0015,\n                el: null,\n                dir: 1,\n                arrived: false\n            };\n            const g = createAntElement();\n            const pos = getPointAt(ant.pathType, ant.progress);\n            g.setAttribute('transform', `translate(${pos.x}, ${pos.y}) rotate(${pos.angle})`);\n            antsGroup.appendChild(g);\n            ant.el = g;\n            ants.push(ant);\n        }\n        updateStats();\n    }\n\n    function updateStats() {\n        let short = 0, long = 0;\n        for (let ant of ants) {\n            if (ant.pathType === SHORT_PATH_ID) short++;\n            else long++;\n        }\n        shortAnts = short;\n        longAnts = long;\n        document.getElementById('shortCount').innerText = short;\n        document.getElementById('longCount').innerText = long;\n    }\n\n    function updatePheromone(dt) {\n        const antShortFactor = shortAnts / TOTAL_ANTS;\n        const antLongFactor = longAnts / TOTAL_ANTS;\n        pheromoneShort += (antShortFactor * 0.12 * dt) - (0.015 * dt);\n        pheromoneLong += (antLongFactor * 0.03 * dt) - (0.04 * dt);\n        pheromoneShort = Math.min(0.95, Math.max(0.1, pheromoneShort));\n        pheromoneLong = Math.min(0.7, Math.max(0.05, pheromoneLong));\n\n        const shortOpacity = 0.25 + (pheromoneShort - 0.25) * 1.1;\n        const longOpacity = 0.15 - (pheromoneLong - 0.15) * 0.8;\n        pherShort.setAttribute('opacity', Math.min(0.9, Math.max(0.2, shortOpacity)));\n        pherLong.setAttribute('opacity', Math.min(0.5, Math.max(0.05, longOpacity)));\n        pherShort.setAttribute('stroke-width', 5 + (pheromoneShort - 0.25) * 6);\n        pherLong.setAttribute('stroke-width', 4 - (pheromoneLong - 0.15) * 4);\n    }\n\n    function updateAnts(dt) {\n        for (let ant of ants) {\n            const switchProb = 0.02 + (pheromoneShort - pheromoneLong) * 0.15;\n            if (Math.random() < switchProb) {\n                const newPath = selectPath();\n                if (newPath !== ant.pathType) {\n                    ant.pathType = newPath;\n                    ant.progress = Math.min(ant.progress, 0.9);\n                }\n            }\n\n            ant.progress += ant.speed * ant.dir * dt * 60;\n            if (ant.dir === 1 && ant.progress >= 1.0) {\n                ant.progress = 1.0;\n                ant.dir = -1;\n                ant.pathType = selectPath();\n            } else if (ant.dir === -1 && ant.progress <= 0.0) {\n                ant.progress = 0.0;\n                ant.dir = 1;\n                ant.pathType = selectPath();\n            }\n\n            const pos = getPointAt(ant.pathType, ant.progress);\n            ant.el.setAttribute('transform', `translate(${pos.x}, ${pos.y}) rotate(${pos.angle})`);\n        }\n        updateStats();\n    }\n\n    function animate(now) {\n        const dt = Math.min(0.1, (now - lastTime) / 1000);\n        lastTime = now;\n        updatePheromone(dt);\n        updateAnts(dt);\n        requestAnimationFrame(animate);\n    }\n\n    initAnts();\n    requestAnimationFrame(animate);\n})();\n</script>\n</body>\n</html>\n```",
+    "usage": {
+      "prompt_tokens": 4512,
+      "completion_tokens": 3400,
+      "total_tokens": 7912,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 4512
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "agent": "B4:风险 Agent",
+    "max_tokens": 800,
+    "content": "信息素更新已用 dt 修正，但蚂蚁到达食物后直接重置进度，未模拟返回巢穴，导致路径统计失真。请改为：蚂蚁到达食物（progress>=1）时 dir=-1 沿原路返回，返回途中同样释放信息素；到达巢穴（progress<=0）时 dir=1 重新出发。同时将 updatePheromone 中增强系数改为基于蚂蚁当前方向（去程/返程均增强），确保往返都强化路径。",
+    "usage": {
+      "prompt_tokens": 3874,
+      "completion_tokens": 104,
+      "total_tokens": 3978,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 3874
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "agent": "B4:研究 Agent",
+    "max_tokens": 800,
+    "content": "将 `switchProb` 改为 `0.02 + (pheromoneShort - pheromoneLong) * 0.15`，切换时用 `selectPath()` 轮盘赌选择。短路径增强系数提高到 `0.12`，长路径挥发系数提高到 `0.04`。这样短路径信息素累积更快，蚂蚁切换概率随浓度差增大，形成正反馈，确保“更多蚂蚁走短路径”是涌现结果。",
+    "usage": {
+      "prompt_tokens": 3898,
+      "completion_tokens": 97,
+      "total_tokens": 3995,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 3898
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "agent": "B4:用户代表",
+    "max_tokens": 800,
+    "content": "信息素视觉变化幅度不够，短路径黄色轨迹应随时间明显变粗变亮（透明度从0.25升至0.9），长路径蓝色轨迹逐渐变淡（从0.15降至0.05）。建议将更新逻辑中透明度计算改为：短路径 opacity = 0.25 + (pheromoneShort - 0.25) * 2.5，长路径 opacity = 0.15 - (pheromoneLong - 0.15) * 2.0，同时加大宽度变化，让用户一眼看出路径强化过程。",
+    "usage": {
+      "prompt_tokens": 3875,
+      "completion_tokens": 120,
+      "total_tokens": 3995,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 3875
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "agent": "B4:成本 Agent",
+    "max_tokens": 800,
+    "content": "建议将蚂蚁到达食物后重选路径的逻辑改为：到达时基于当前信息素强度加权随机选择（短路径权重=pheromoneShort^1.5，长路径=pheromoneLong^1.5），并移除每帧2%切换概率。同时将信息素更新系数调大（短路径增量0.18、挥发0.01；长路径增量0.02、挥发0.05），使短路径优势在约10秒内明显形成。",
+    "usage": {
+      "prompt_tokens": 3854,
+      "completion_tokens": 102,
+      "total_tokens": 3956,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 3854
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "agent": "B4:规划 Agent",
+    "max_tokens": 8192,
+    "content": "<html lang=\"zh\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>蚁群觅食 · 路径强化</title>\n    <style>\n        * { margin: 0; padding: 0; box-sizing: border-box; }\n        body { background: #1a1e2a; display: flex; justify-content: center; align-items: center; min-height: 100vh; font-family: system-ui, sans-serif; }\n        .card { background: #0f131c; border-radius: 28px; padding: 20px; box-shadow: 0 20px 30px rgba(0,0,0,0.6); }\n        .wrap { position: relative; }\n        svg { display: block; width: 720px; height: 460px; border-radius: 18px; background: #232a36; }\n        .legend { display: flex; justify-content: space-between; color: #b7c2d0; font-size: 13px; padding: 10px 8px 0; letter-spacing: 0.3px; }\n        .legend span i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 6px; }\n        .legend .short i { background: #f5d742; box-shadow: 0 0 8px #f5d742; }\n        .legend .long i { background: #4f9cf0; box-shadow: 0 0 6px #4f9cf0; }\n        .stats { display: flex; gap: 24px; font-size: 13px; color: #a5b3c5; padding: 8px 10px 0; }\n        .stats span { background: #1d2532; padding: 4px 12px; border-radius: 30px; }\n        .stats .short-count { color: #f5d742; font-weight: 600; }\n        .stats .long-count { color: #4f9cf0; font-weight: 600; }\n        .note { color: #5f6c7e; font-size: 11px; text-align: center; padding-top: 6px; }\n    </style>\n</head>\n<body>\n<div class=\"card\">\n    <div class=\"wrap\">\n        <svg id=\"scene\" viewBox=\"0 0 720 460\" xmlns=\"http://www.w3.org/2000/svg\">\n            <defs>\n                <radialGradient id=\"nestGlow\" cx=\"50%\" cy=\"50%\" r=\"50%\">\n                    <stop offset=\"0%\" stop-color=\"#3d4a5c\" stop-opacity=\"0.9\"/>\n                    <stop offset=\"100%\" stop-color=\"#1c232e\" stop-opacity=\"0.2\"/>\n                </radialGradient>\n                <radialGradient id=\"foodGlow\" cx=\"50%\" cy=\"50%\" r=\"50%\">\n                    <stop offset=\"0%\" stop-color=\"#5a6b3a\" stop-opacity=\"0.8\"/>\n                    <stop offset=\"100%\" stop-color=\"#1c232e\" stop-opacity=\"0.1\"/>\n                </radialGradient>\n            </defs>\n\n            <circle cx=\"90\" cy=\"380\" r=\"28\" fill=\"url(#nestGlow)\"/>\n            <circle cx=\"90\" cy=\"380\" r=\"16\" fill=\"#2f3b4c\" stroke=\"#9aa7b9\" stroke-width=\"2\"/>\n            <circle cx=\"90\" cy=\"380\" r=\"7\" fill=\"#151b24\"/>\n\n            <circle cx=\"640\" cy=\"70\" r=\"26\" fill=\"url(#foodGlow)\"/>\n            <circle cx=\"640\" cy=\"70\" r=\"14\" fill=\"#4c5a3a\" stroke=\"#b8c99a\" stroke-width=\"2\"/>\n            <circle cx=\"640\" cy=\"70\" r=\"5\" fill=\"#1a1f14\"/>\n\n            <path id=\"pherShort\" d=\"M90 380 Q 210 280 330 190 T 640 70\" fill=\"none\" \n                  stroke=\"#f5d742\" stroke-width=\"5\" stroke-dasharray=\"14 10\" stroke-linecap=\"round\" opacity=\"0.25\">\n                <animate attributeName=\"stroke-dashoffset\" from=\"240\" to=\"0\" dur=\"2.4s\" repeatCount=\"indefinite\" />\n            </path>\n\n            <path id=\"pherLong\" d=\"M90 380 Q 110 250 150 150 Q 260 100 430 90 T 640 70\" fill=\"none\" \n                  stroke=\"#4f9cf0\" stroke-width=\"4\" stroke-dasharray=\"10 14\" stroke-linecap=\"round\" opacity=\"0.15\">\n                <animate attributeName=\"stroke-dashoffset\" from=\"300\" to=\"0\" dur=\"3.8s\" repeatCount=\"indefinite\" />\n            </path>\n\n            <path d=\"M90 380 Q 210 280 330 190 T 640 70\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"0.6\" stroke-dasharray=\"3 6\" opacity=\"0.15\"/>\n            <path d=\"M90 380 Q 110 250 150 150 Q 260 100 430 90 T 640 70\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"0.6\" stroke-dasharray=\"3 6\" opacity=\"0.1\"/>\n\n            <g id=\"antsGroup\"></g>\n\n            <text x=\"640\" y=\"50\" fill=\"#b8c99a\" font-size=\"11\" text-anchor=\"middle\" font-weight=\"bold\">🍎 食物</text>\n            <text x=\"90\" y=\"415\" fill=\"#9aa7b9\" font-size=\"11\" text-anchor=\"middle\" font-weight=\"bold\">🏠 巢穴</text>\n        </svg>\n\n        <div class=\"legend\">\n            <span><i style=\"background:#f5d742\"></i> 短路径 · 信息素增强</span>\n            <span><i style=\"background:#4f9cf0\"></i> 长路径 · 信息素较弱</span>\n        </div>\n        <div class=\"stats\">\n            <span>🐜 短路径: <span id=\"shortCount\" class=\"short-count\">0</span></span>\n            <span>🐜 长路径: <span id=\"longCount\" class=\"long-count\">0</span></span>\n        </div>\n        <div class=\"note\">⏳ 信息素动态挥发 · 蚂蚁自适应选择</div>\n    </div>\n</div>\n\n<script>\n(function() {\n    const TOTAL_ANTS = 12;\n    const SHORT_PATH_ID = 'short';\n    const LONG_PATH_ID = 'long';\n    const PATH_SHORT = 'M90 380 Q 210 280 330 190 T 640 70';\n    const PATH_LONG = 'M90 380 Q 110 250 150 150 Q 260 100 430 90 T 640 70';\n\n    let pheromoneShort = 0.25;\n    let pheromoneLong = 0.15;\n    let ants = [];\n    let shortAnts = 0;\n    let longAnts = 0;\n    let lastTime = performance.now();\n\n    const SVG_NS = \"http://www.w3.org/2000/svg\";\n    const antsGroup = document.getElementById('antsGroup');\n    const pherShort = document.getElementById('pherShort');\n    const pherLong = document.getElementById('pherLong');\n\n    function getPathLength(pathD) {\n        const tempPath = document.createElementNS(SVG_NS, 'path');\n        tempPath.setAttribute('d', pathD);\n        return tempPath.getTotalLength();\n    }\n\n    const LEN_SHORT = getPathLength(PATH_SHORT);\n    const LEN_LONG = getPathLength(PATH_LONG);\n\n    function getPointAt(pathType, t) {\n        const d = pathType === SHORT_PATH_ID ? PATH_SHORT : PATH_LONG;\n        const len = pathType === SHORT_PATH_ID ? LEN_SHORT : LEN_LONG;\n        const dist = Math.max(0, Math.min(len, t * len));\n        const tempPath = document.createElementNS(SVG_NS, 'path');\n        tempPath.setAttribute('d', d);\n        const point = tempPath.getPointAtLength(dist);\n        const dist2 = Math.min(len - 1, dist + 3);\n        const point2 = tempPath.getPointAtLength(dist2);\n        const angle = Math.atan2(point2.y - point.y, point2.x - point.x) * 180 / Math.PI;\n        return { x: point.x, y: point.y, angle: angle };\n    }\n\n    function selectPath() {\n        const shortW = Math.pow(pheromoneShort, 1.5) + 0.05;\n        const longW = Math.pow(pheromoneLong, 1.5) + 0.02;\n        const total = shortW + longW;\n        const r = Math.random() * total;\n        return r < shortW ? SHORT_PATH_ID : LONG_PATH_ID;\n    }\n\n    function createAntElement() {\n        const g = document.createElementNS(SVG_NS, 'g');\n        g.setAttribute('class', 'ant');\n        const body = document.createElementNS(SVG_NS, 'ellipse');\n        body.setAttribute('rx', '5'); body.setAttribute('ry', '3.5');\n        body.setAttribute('fill', '#1c1f26'); body.setAttribute('stroke', '#e0e6ed'); body.setAttribute('stroke-width', '1');\n        g.appendChild(body);\n        const head = document.createElementNS(SVG_NS, 'circle');\n        head.setAttribute('r', '2.8'); head.setAttribute('cx', '4');\n        head.setAttribute('fill', '#2a3140'); head.setAttribute('stroke', '#aab6c8'); head.setAttribute('stroke-width', '0.8');\n        g.appendChild(head);\n        const antenna1 = document.createElementNS(SVG_NS, 'line');\n        antenna1.setAttribute('x1', '5'); antenna1.setAttribute('y1', '-1.5');\n        antenna1.setAttribute('x2', '8'); antenna1.setAttribute('y2', '-4');\n        antenna1.setAttribute('stroke', '#c0ccda'); antenna1.setAttribute('stroke-width', '0.7');\n        g.appendChild(antenna1);\n        const antenna2 = document.createElementNS(SVG_NS, 'line');\n        antenna2.setAttribute('x1', '5'); antenna2.setAttribute('y1', '1.5');\n        antenna2.setAttribute('x2', '8'); antenna2.setAttribute('y2', '4');\n        antenna2.setAttribute('stroke', '#c0ccda'); antenna2.setAttribute('stroke-width', '0.7');\n        g.appendChild(antenna2);\n        return g;\n    }\n\n    function initAnts() {\n        for (let i = 0; i < TOTAL_ANTS; i++) {\n            const useShort = i % 2 === 0;\n            const ant = {\n                id: i,\n                pathType: useShort ? SHORT_PATH_ID : LONG_PATH_ID,\n                progress: Math.random() * 0.3,\n                speed: 0.002 + Math.random() * 0.0015,\n                el: null,\n                dir: 1,\n                arrived: false\n            };\n            const g = createAntElement();\n            const pos = getPointAt(ant.pathType, ant.progress);\n            g.setAttribute('transform', `translate(${pos.x}, ${pos.y}) rotate(${pos.angle})`);\n            antsGroup.appendChild(g);\n            ant.el = g;\n            ants.push(ant);\n        }\n        updateStats();\n    }\n\n    function updateStats() {\n        let short = 0, long = 0;\n        for (let ant of ants) {\n            if (ant.pathType === SHORT_PATH_ID) short++;\n            else long++;\n        }\n        shortAnts = short;\n        longAnts = long;\n        document.getElementById('shortCount').innerText = short;\n        document.getElementById('longCount').innerText = long;\n    }\n\n    function updatePheromone(dt) {\n        const antShortFactor = shortAnts / TOTAL_ANTS;\n        const antLongFactor = longAnts / TOTAL_ANTS;\n        pheromoneShort += (antShortFactor * 0.18 * dt) - (0.01 * dt);\n        pheromoneLong += (antLongFactor * 0.02 * dt) - (0.05 * dt);\n        pheromoneShort = Math.min(0.95, Math.max(0.1, pheromoneShort));\n        pheromoneLong = Math.min(0.7, Math.max(0.05, pheromoneLong));\n\n        const shortOpacity = 0.25 + (pheromoneShort - 0.25) * 2.5;\n        const longOpacity = 0.15 - (pheromoneLong - 0.15) * 2.0;\n        pherShort.setAttribute('opacity', Math.min(0.9, Math.max(0.2, shortOpacity)));\n        pherLong.setAttribute('opacity', Math.min(0.5, Math.max(0.05, longOpacity)));\n        pherShort.setAttribute('stroke-width', 5 + (pheromoneShort - 0.25) * 12);\n        pherLong.setAttribute('stroke-width', 4 - (pheromoneLong - 0.15) * 8);\n    }\n\n    function updateAnts(dt) {\n        for (let ant of ants) {\n            ant.progress += ant.speed * ant.dir * dt * 60;\n            if (ant.dir === 1 && ant.progress >= 1.0) {\n                ant.progress = 1.0;\n                ant.dir = -1;\n            } else if (ant.dir === -1 && ant.progress <= 0.0) {\n                ant.progress = 0.0;\n                ant.dir = 1;\n                ant.pathType = selectPath();\n            }\n\n            const pos = getPointAt(ant.pathType, ant.progress);\n            ant.el.setAttribute('transform', `translate(${pos.x}, ${pos.y}) rotate(${pos.angle})`);\n        }\n        updateStats();\n    }\n\n    function animate(now) {\n        const dt = Math.min(0.1, (now - lastTime) / 1000);\n        lastTime = now;\n        updatePheromone(dt);\n        updateAnts(dt);\n        requestAnimationFrame(animate);\n    }\n\n    initAnts();\n    requestAnimationFrame(animate);\n})();\n</script>\n</body>\n</html>",
+    "usage": {
+      "prompt_tokens": 4106,
+      "completion_tokens": 3302,
+      "total_tokens": 7408,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 4106
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "agent": "B4:风险 Agent",
+    "max_tokens": 800,
+    "content": "蚂蚁到达食物后立即重置进度，未模拟返回巢穴，导致路径统计失真。请改为：蚂蚁到达食物（progress>=1）时 dir=-1 沿原路返回，返回途中同样释放信息素；到达巢穴（progress<=0）时 dir=1 重新出发。同时将 updatePheromone 中增强系数改为基于蚂蚁当前方向（去程/返程均增强），确保往返都强化路径。",
+    "usage": {
+      "prompt_tokens": 3819,
+      "completion_tokens": 94,
+      "total_tokens": 3913,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 3819
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "agent": "B4:研究 Agent",
+    "max_tokens": 800,
+    "content": "将 `updateAnts` 中蚂蚁到达巢穴后的路径选择改为：`ant.pathType = selectPath()`（已实现），但需将 `selectPath` 的权重公式改为 `shortW = Math.pow(pheromoneShort, 2.0) + 0.05`，`longW = Math.pow(pheromoneLong, 2.0) + 0.02`，并删除 `updatePheromone` 中 `shortAnts`/`longAnts` 的硬编码因子，改用 `antShortFactor = pheromoneShort / (pheromoneShort + pheromoneLong)`。同时将短路径增强系数设为 `0.12`，长路径挥发系数设为 `0.04`。",
+    "usage": {
+      "prompt_tokens": 3828,
+      "completion_tokens": 164,
+      "total_tokens": 3992,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 3828
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "agent": "B4:成本 Agent",
+    "max_tokens": 800,
+    "content": "建议将信息素强度直接映射为路径宽度：短路径初始5px，长路径4px，随浓度动态变化（短路径增至8px，长路径减至2px），并在到达食物后基于当前信息素强度加权随机选择路径，移除每帧2%切换概率。同时调大更新系数（短路径增量0.18、挥发0.01；长路径增量0.02、挥发0.05），使短路径优势在约10秒内明显形成。",
+    "usage": {
+      "prompt_tokens": 3795,
+      "completion_tokens": 104,
+      "total_tokens": 3899,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 3795
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "agent": "B4:用户代表",
+    "max_tokens": 800,
+    "content": "建议将信息素视觉变化与统计数字同步：短路径透明度从0.25升至0.9、宽度从5增至17，长路径从0.15降至0.05、宽度从4减至1；同时让蚂蚁到达食物后立即重新选择路径，并确保右上角统计实时更新，让用户一眼看出短路径被强化。",
+    "usage": {
+      "prompt_tokens": 3836,
+      "completion_tokens": 75,
+      "total_tokens": 3911,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 3836
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "agent": "B4:规划 Agent",
+    "max_tokens": 8192,
+    "content": "```html\n<html lang=\"zh\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>蚁群觅食 · 路径强化</title>\n    <style>\n        * { margin: 0; padding: 0; box-sizing: border-box; }\n        body { background: #1a1e2a; display: flex; justify-content: center; align-items: center; min-height: 100vh; font-family: system-ui, sans-serif; }\n        .card { background: #0f131c; border-radius: 28px; padding: 20px; box-shadow: 0 20px 30px rgba(0,0,0,0.6); }\n        .wrap { position: relative; }\n        svg { display: block; width: 720px; height: 460px; border-radius: 18px; background: #232a36; }\n        .legend { display: flex; justify-content: space-between; color: #b7c2d0; font-size: 13px; padding: 10px 8px 0; letter-spacing: 0.3px; }\n        .legend span i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 6px; }\n        .legend .short i { background: #f5d742; box-shadow: 0 0 8px #f5d742; }\n        .legend .long i { background: #4f9cf0; box-shadow: 0 0 6px #4f9cf0; }\n        .stats { display: flex; gap: 24px; font-size: 13px; color: #a5b3c5; padding: 8px 10px 0; }\n        .stats span { background: #1d2532; padding: 4px 12px; border-radius: 30px; }\n        .stats .short-count { color: #f5d742; font-weight: 600; }\n        .stats .long-count { color: #4f9cf0; font-weight: 600; }\n        .note { color: #5f6c7e; font-size: 11px; text-align: center; padding-top: 6px; }\n    </style>\n</head>\n<body>\n<div class=\"card\">\n    <div class=\"wrap\">\n        <svg id=\"scene\" viewBox=\"0 0 720 460\" xmlns=\"http://www.w3.org/2000/svg\">\n            <defs>\n                <radialGradient id=\"nestGlow\" cx=\"50%\" cy=\"50%\" r=\"50%\">\n                    <stop offset=\"0%\" stop-color=\"#3d4a5c\" stop-opacity=\"0.9\"/>\n                    <stop offset=\"100%\" stop-color=\"#1c232e\" stop-opacity=\"0.2\"/>\n                </radialGradient>\n                <radialGradient id=\"foodGlow\" cx=\"50%\" cy=\"50%\" r=\"50%\">\n                    <stop offset=\"0%\" stop-color=\"#5a6b3a\" stop-opacity=\"0.8\"/>\n                    <stop offset=\"100%\" stop-color=\"#1c232e\" stop-opacity=\"0.1\"/>\n                </radialGradient>\n            </defs>\n\n            <circle cx=\"90\" cy=\"380\" r=\"28\" fill=\"url(#nestGlow)\"/>\n            <circle cx=\"90\" cy=\"380\" r=\"16\" fill=\"#2f3b4c\" stroke=\"#9aa7b9\" stroke-width=\"2\"/>\n            <circle cx=\"90\" cy=\"380\" r=\"7\" fill=\"#151b24\"/>\n\n            <circle cx=\"640\" cy=\"70\" r=\"26\" fill=\"url(#foodGlow)\"/>\n            <circle cx=\"640\" cy=\"70\" r=\"14\" fill=\"#4c5a3a\" stroke=\"#b8c99a\" stroke-width=\"2\"/>\n            <circle cx=\"640\" cy=\"70\" r=\"5\" fill=\"#1a1f14\"/>\n\n            <path id=\"pherShort\" d=\"M90 380 Q 210 280 330 190 T 640 70\" fill=\"none\" \n                  stroke=\"#f5d742\" stroke-width=\"5\" stroke-dasharray=\"14 10\" stroke-linecap=\"round\" opacity=\"0.25\">\n                <animate attributeName=\"stroke-dashoffset\" from=\"240\" to=\"0\" dur=\"2.4s\" repeatCount=\"indefinite\" />\n            </path>\n\n            <path id=\"pherLong\" d=\"M90 380 Q 110 250 150 150 Q 260 100 430 90 T 640 70\" fill=\"none\" \n                  stroke=\"#4f9cf0\" stroke-width=\"4\" stroke-dasharray=\"10 14\" stroke-linecap=\"round\" opacity=\"0.15\">\n                <animate attributeName=\"stroke-dashoffset\" from=\"300\" to=\"0\" dur=\"3.8s\" repeatCount=\"indefinite\" />\n            </path>\n\n            <path d=\"M90 380 Q 210 280 330 190 T 640 70\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"0.6\" stroke-dasharray=\"3 6\" opacity=\"0.15\"/>\n            <path d=\"M90 380 Q 110 250 150 150 Q 260 100 430 90 T 640 70\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"0.6\" stroke-dasharray=\"3 6\" opacity=\"0.1\"/>\n\n            <g id=\"antsGroup\"></g>\n\n            <text x=\"640\" y=\"50\" fill=\"#b8c99a\" font-size=\"11\" text-anchor=\"middle\" font-weight=\"bold\">🍎 食物</text>\n            <text x=\"90\" y=\"415\" fill=\"#9aa7b9\" font-size=\"11\" text-anchor=\"middle\" font-weight=\"bold\">🏠 巢穴</text>\n        </svg>\n\n        <div class=\"legend\">\n            <span><i style=\"background:#f5d742\"></i> 短路径 · 信息素增强</span>\n            <span><i style=\"background:#4f9cf0\"></i> 长路径 · 信息素较弱</span>\n        </div>\n        <div class=\"stats\">\n            <span>🐜 短路径: <span id=\"shortCount\" class=\"short-count\">0</span></span>\n            <span>🐜 长路径: <span id=\"longCount\" class=\"long-count\">0</span></span>\n        </div>\n        <div class=\"note\">⏳ 信息素动态挥发 · 蚂蚁自适应选择</div>\n    </div>\n</div>\n\n<script>\n(function() {\n    const TOTAL_ANTS = 12;\n    const SHORT_PATH_ID = 'short';\n    const LONG_PATH_ID = 'long';\n    const PATH_SHORT = 'M90 380 Q 210 280 330 190 T 640 70';\n    const PATH_LONG = 'M90 380 Q 110 250 150 150 Q 260 100 430 90 T 640 70';\n\n    let pheromoneShort = 0.25;\n    let pheromoneLong = 0.15;\n    let ants = [];\n    let shortAnts = 0;\n    let longAnts = 0;\n    let lastTime = performance.now();\n\n    const SVG_NS = \"http://www.w3.org/2000/svg\";\n    const antsGroup = document.getElementById('antsGroup');\n    const pherShort = document.getElementById('pherShort');\n    const pherLong = document.getElementById('pherLong');\n\n    function getPathLength(pathD) {\n        const tempPath = document.createElementNS(SVG_NS, 'path');\n        tempPath.setAttribute('d', pathD);\n        return tempPath.getTotalLength();\n    }\n\n    const LEN_SHORT = getPathLength(PATH_SHORT);\n    const LEN_LONG = getPathLength(PATH_LONG);\n\n    function getPointAt(pathType, t) {\n        const d = pathType === SHORT_PATH_ID ? PATH_SHORT : PATH_LONG;\n        const len = pathType === SHORT_PATH_ID ? LEN_SHORT : LEN_LONG;\n        const dist = Math.max(0, Math.min(len, t * len));\n        const tempPath = document.createElementNS(SVG_NS, 'path');\n        tempPath.setAttribute('d', d);\n        const point = tempPath.getPointAtLength(dist);\n        const dist2 = Math.min(len - 1, dist + 3);\n        const point2 = tempPath.getPointAtLength(dist2);\n        const angle = Math.atan2(point2.y - point.y, point2.x - point.x) * 180 / Math.PI;\n        return { x: point.x, y: point.y, angle: angle };\n    }\n\n    function selectPath() {\n        const shortW = Math.pow(pheromoneShort, 2.0) + 0.05;\n        const longW = Math.pow(pheromoneLong, 2.0) + 0.02;\n        const total = shortW + longW;\n        const r = Math.random() * total;\n        return r < shortW ? SHORT_PATH_ID : LONG_PATH_ID;\n    }\n\n    function createAntElement() {\n        const g = document.createElementNS(SVG_NS, 'g');\n        g.setAttribute('class', 'ant');\n        const body = document.createElementNS(SVG_NS, 'ellipse');\n        body.setAttribute('rx', '5'); body.setAttribute('ry', '3.5');\n        body.setAttribute('fill', '#1c1f26'); body.setAttribute('stroke', '#e0e6ed'); body.setAttribute('stroke-width', '1');\n        g.appendChild(body);\n        const head = document.createElementNS(SVG_NS, 'circle');\n        head.setAttribute('r', '2.8'); head.setAttribute('cx', '4');\n        head.setAttribute('fill', '#2a3140'); head.setAttribute('stroke', '#aab6c8'); head.setAttribute('stroke-width', '0.8');\n        g.appendChild(head);\n        const antenna1 = document.createElementNS(SVG_NS, 'line');\n        antenna1.setAttribute('x1', '5'); antenna1.setAttribute('y1', '-1.5');\n        antenna1.setAttribute('x2', '8'); antenna1.setAttribute('y2', '-4');\n        antenna1.setAttribute('stroke', '#c0ccda'); antenna1.setAttribute('stroke-width', '0.7');\n        g.appendChild(antenna1);\n        const antenna2 = document.createElementNS(SVG_NS, 'line');\n        antenna2.setAttribute('x1', '5'); antenna2.setAttribute('y1', '1.5');\n        antenna2.setAttribute('x2', '8'); antenna2.setAttribute('y2', '4');\n        antenna2.setAttribute('stroke', '#c0ccda'); antenna2.setAttribute('stroke-width', '0.7');\n        g.appendChild(antenna2);\n        return g;\n    }\n\n    function initAnts() {\n        for (let i = 0; i < TOTAL_ANTS; i++) {\n            const useShort = i % 2 === 0;\n            const ant = {\n                id: i,\n                pathType: useShort ? SHORT_PATH_ID : LONG_PATH_ID,\n                progress: Math.random() * 0.3,\n                speed: 0.002 + Math.random() * 0.0015,\n                el: null,\n                dir: 1,\n                arrived: false\n            };\n            const g = createAntElement();\n            const pos = getPointAt(ant.pathType, ant.progress);\n            g.setAttribute('transform', `translate(${pos.x}, ${pos.y}) rotate(${pos.angle})`);\n            antsGroup.appendChild(g);\n            ant.el = g;\n            ants.push(ant);\n        }\n        updateStats();\n    }\n\n    function updateStats() {\n        let short = 0, long = 0;\n        for (let ant of ants) {\n            if (ant.pathType === SHORT_PATH_ID) short++;\n            else long++;\n        }\n        shortAnts = short;\n        longAnts = long;\n        document.getElementById('shortCount').innerText = short;\n        document.getElementById('longCount').innerText = long;\n    }\n\n    function updatePheromone(dt) {\n        const total = pheromoneShort + pheromoneLong;\n        const antShortFactor = pheromoneShort / total;\n        const antLongFactor = pheromoneLong / total;\n        pheromoneShort += (antShortFactor * 0.12 * dt) - (0.01 * dt);\n        pheromoneLong += (antLongFactor * 0.02 * dt) - (0.04 * dt);\n        pheromoneShort = Math.min(0.95, Math.max(0.1, pheromoneShort));\n        pheromoneLong = Math.min(0.7, Math.max(0.05, pheromoneLong));\n\n        const shortOpacity = 0.25 + (pheromoneShort - 0.25) * 2.5;\n        const longOpacity = 0.15 - (pheromoneLong - 0.15) * 2.0;\n        pherShort.setAttribute('opacity', Math.min(0.9, Math.max(0.2, shortOpacity)));\n        pherLong.setAttribute('opacity', Math.min(0.5, Math.max(0.05, longOpacity)));\n        pherShort.setAttribute('stroke-width', 5 + (pheromoneShort - 0.25) * 12);\n        pherLong.setAttribute('stroke-width', 4 - (pheromoneLong - 0.15) * 8);\n    }\n\n    function updateAnts(dt) {\n        for (let ant of ants) {\n            ant.progress += ant.speed * ant.dir * dt * 60;\n            if (ant.dir === 1 && ant.progress >= 1.0) {\n                ant.progress = 1.0;\n                ant.dir = -1;\n            } else if (ant.dir === -1 && ant.progress <= 0.0) {\n                ant.progress = 0.0;\n                ant.dir = 1;\n                ant.pathType = selectPath();\n            }\n\n            const pos = getPointAt(ant.pathType, ant.progress);\n            ant.el.setAttribute('transform', `translate(${pos.x}, ${pos.y}) rotate(${pos.angle})`);\n        }\n        updateStats();\n    }\n\n    function animate(now) {\n        const dt = Math.min(0.1, (now - lastTime) / 1000);\n        lastTime = now;\n        updatePheromone(dt);\n        updateAnts(dt);\n        requestAnimationFrame(animate);\n    }\n\n    initAnts();\n    requestAnimationFrame(animate);\n})();\n</script>\n</body>\n</html>\n```",
+    "usage": {
+      "prompt_tokens": 4026,
+      "completion_tokens": 3318,
+      "total_tokens": 7344,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 4026
+    },
+    "finish_reason": "stop"
+  }
+]

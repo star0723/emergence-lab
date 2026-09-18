@@ -1,0 +1,79 @@
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>鹈鹕骑行 · 循环动画</title>
+</head>
+<body>
+<svg width="600" height="400" viewBox="0 0 600 400" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<g id="wheel">
+<circle cx="0" cy="0" r="38" fill="none" stroke="#333" stroke-width="6"/>
+<circle cx="0" cy="0" r="8" fill="#555"/>
+<line x1="-30" y1="0" x2="30" y2="0" stroke="#777" stroke-width="3"/>
+<line x1="0" y1="-30" x2="0" y2="30" stroke="#777" stroke-width="3"/>
+<line x1="-21" y1="-21" x2="21" y2="21" stroke="#777" stroke-width="3"/>
+<line x1="21" y1="-21" x2="-21" y2="21" stroke="#777" stroke-width="3"/>
+</g>
+<g id="crank">
+<rect x="-4" y="-30" width="8" height="60" rx="3" fill="#2a5a2a"/>
+<rect x="-12" y="-36" width="24" height="8" rx="3" fill="#1e3a1e"/>
+<rect x="-12" y="28" width="24" height="8" rx="3" fill="#1e3a1e"/>
+</g>
+</defs>
+<rect width="600" height="400" fill="#f2f7f2"/>
+<line x1="20" y1="340" x2="580" y2="340" stroke="#ccc" stroke-width="2" stroke-dasharray="8 6"/>
+<g transform="translate(180,300)">
+<g>
+<animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="2s" repeatCount="indefinite" begin="0s"/>
+<use href="#wheel"/>
+</g>
+</g>
+<g transform="translate(420,300)">
+<g>
+<animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="2s" repeatCount="indefinite" begin="0s"/>
+<use href="#wheel"/>
+</g>
+</g>
+<line x1="180" y1="300" x2="300" y2="270" stroke="#3a6ea5" stroke-width="8" stroke-linecap="round"/>
+<line x1="300" y1="270" x2="420" y2="300" stroke="#3a6ea5" stroke-width="8" stroke-linecap="round"/>
+<line x1="300" y1="270" x2="280" y2="210" stroke="#3a6ea5" stroke-width="8" stroke-linecap="round"/>
+<line x1="280" y1="210" x2="180" y2="300" stroke="#3a6ea5" stroke-width="6" stroke-linecap="round"/>
+<line x1="420" y1="300" x2="400" y2="200" stroke="#3a6ea5" stroke-width="8" stroke-linecap="round"/>
+<line x1="400" y1="200" x2="430" y2="180" stroke="#3a6ea5" stroke-width="8" stroke-linecap="round"/>
+<rect x="260" y="195" width="45" height="14" rx="7" fill="#5a3e1b"/>
+<path d="M420 185 L440 175 L445 185" stroke="#2b2b2b" stroke-width="7" fill="none" stroke-linecap="round"/>
+<g transform="translate(300,270)">
+<g>
+<animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="2s" repeatCount="indefinite" begin="0s"/>
+<use href="#crank"/>
+<line x1="0" y1="0" x2="0" y2="30" stroke="#b0a080" stroke-width="6" stroke-linecap="round"/>
+<rect x="-8" y="28" width="16" height="6" rx="3" fill="#6a4e2e"/>
+</g>
+<circle cx="0" cy="0" r="10" fill="#666"/>
+</g>
+<g>
+<animateTransform attributeName="transform" type="translate" values="0 -8; 0 8; 0 -8" dur="2s" repeatCount="indefinite" begin="0s" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1"/>
+<ellipse cx="310" cy="190" rx="42" ry="32" fill="#f5f0e0" stroke="#b0a080" stroke-width="3"/>
+<polygon points="270,180 250,170 270,200" fill="#e8dcb0" stroke="#b0a080" stroke-width="2"/>
+<g>
+<animateTransform attributeName="transform" type="rotate" values="-10 310 180; 14 310 180; -10 310 180" dur="2s" repeatCount="indefinite" begin="0s" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1"/>
+<path d="M300 180 Q340 150 380 170 Q360 190 320 195 Z" fill="#d9cba3" stroke="#b0a080" stroke-width="3"/>
+<path d="M330 170 Q355 165 370 175" stroke="#b0a080" stroke-width="2" fill="none"/>
+</g>
+<g>
+<animateTransform attributeName="transform" type="rotate" values="-3 350 175; 5 350 175; -3 350 175" dur="2s" repeatCount="indefinite" begin="0s" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1"/>
+<circle cx="350" cy="172" r="16" fill="#f5f0e0" stroke="#b0a080" stroke-width="3"/>
+<circle cx="356" cy="168" r="4" fill="#1a1a1a"/>
+<circle cx="358" cy="166" r="1.5" fill="white"/>
+<path d="M365 170 L410 180 L365 178 Z" fill="#f0c060" stroke="#b08030" stroke-width="2"/>
+<path d="M365 178 Q390 195 405 185 Q385 185 365 182 Z" fill="#f5b87a" stroke="#b08030" stroke-width="2"/>
+<path d="M372 182 Q385 188 395 183" stroke="#d09050" stroke-width="1.5" fill="none"/>
+</g>
+</g>
+<circle cx="80" cy="80" r="25" fill="#ffffff" opacity="0.6"/>
+<circle cx="110" cy="70" r="30" fill="#ffffff" opacity="0.6"/>
+<circle cx="500" cy="60" r="20" fill="#ffffff" opacity="0.6"/>
+</svg>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>四冲程发动机动画</title>
+<style>
+body{background:#f8f9fa;display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0;font-family:Arial,sans-serif}
+.wrap{background:#fff;border-radius:16px;box-shadow:0 4px 20px rgba(0,0,0,0.1);padding:20px}
+svg{display:block}
+.btn{text-align:center;margin-top:12px}
+.btn button{background:#007bff;color:#fff;border:none;padding:8px 24px;border-radius:20px;font-size:14px;cursor:pointer}
+.btn button:hover{background:#0056b3}
+text{font-family:Arial,sans-serif;font-size:13px;fill:#333}
+.stroke{fill:none;stroke:#333;stroke-width:2}
+.label{font-size:14px;font-weight:bold}
+.phase-label{font-size:16px;font-weight:bold}
+.small{font-size:11px;fill:#555}
+.hl{fill:#ffd700}
+</style>
+</head>
+<body>
+<div class="wrap">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+<rect x="0" y="0" width="800" height="600" fill="#fcfcfc"/>
+<rect x="320" y="100" width="100" height="260" fill="#eaeaea" stroke="#333" stroke-width="3"/>
+<rect x="320" y="100" width="100" height="260" fill="none" stroke="#999" stroke-width="1" stroke-dasharray="4,4"/>
+<rect x="310" y="80" width="120" height="25" fill="#d0d0d0" stroke="#333" stroke-width="2.5" rx="3"/>
+<g id="spark">
+<rect x="358" y="55" width="24" height="25" fill="#ffb3b3" stroke="#a00" stroke-width="2" rx="3"/>
+<polygon points="365,80 375,80 372,90 368,90" fill="#a00"/>
+<circle id="sparkFlash" cx="370" cy="95" r="8" fill="none" stroke="orange" stroke-width="3" opacity="0"/>
+</g>
+<g id="intakeValve">
+<rect x="295" y="70" width="18" height="30" fill="#aad4ff" stroke="#005" stroke-width="2" rx="2"/>
+<line x1="304" y1="70" x2="304" y2="100" stroke="#005" stroke-width="2"/>
+</g>
+<g id="exhaustValve">
+<rect x="427" y="70" width="18" height="30" fill="#ffb3b3" stroke="#500" stroke-width="2" rx="2"/>
+<line x1="436" y1="70" x2="436" y2="100" stroke="#500" stroke-width="2"/>
+</g>
+<g id="pistonGroup">
+<rect id="piston" x="325" y="340" width="90" height="30" fill="#b0b0b0" stroke="#333" stroke-width="2.5" rx="3"/>
+<line id="rod" x1="370" y1="370" x2="370" y2="470" stroke="#555" stroke-width="6"/>
+</g>
+<g id="crankGroup">
+<circle cx="370" cy="470" r="18" fill="#888" stroke="#333" stroke-width="2.5"/>
+<circle cx="370" cy="470" r="5" fill="#333"/>
+<line id="crankPin" x1="370" y1="470" x2="370" y2="440" stroke="#666" stroke-width="6" stroke-linecap="round"/>
+</g>
+<circle cx="370" cy="470" r="45" fill="none" stroke="#999" stroke-width="2" stroke-dasharray="6,4"/>
+<circle cx="370" cy="470" r="45" fill="none" stroke="#ccc" stroke-width="1"/>
+<text x="370" y="530" text-anchor="middle" class="small">曲轴</text>
+<text x="370" y="545" text-anchor="middle" class="small">飞轮</text>
+<text x="290" y="45" text-anchor="middle" class="label">进气门</text>
+<text x="450" y="45" text-anchor="middle" class="label">排气门</text>
+<text x="370" y="45" text-anchor="middle" class="label">火花塞</text>
+<text x="370" y="385" text-anchor="middle" class="small">活塞</text>
+<rect id="phaseBox" x="560" y="80" width="200" height="50" rx="8" fill="#eee" stroke="#999" stroke-width="1.5"/>
+<text id="phaseText" x="660" y="112" text-anchor="middle" class="phase-label" fill="#333">进气</text>
+<g id="phaseLabels">
+<rect id="hl1" x="560" y="150" width="90" height="28" rx="6" fill="#ffd700" opacity="0.3"/>
+<rect id="hl2" x="655" y="150" width="90" height="28" rx="6" fill="#ffd700" opacity="0.3"/>
+<rect id="hl3" x="560" y="185" width="90" height="28" rx="6" fill="#ffd700" opacity="0.3"/>
+<rect id="hl4" x="655" y="185" width="90" height="28" rx="6" fill="#ffd700" opacity="0.3"/>
+<text x="605" y="169" text-anchor="middle" class="label">进气</text>
+<text x="700" y="169" text-anchor="middle" class="label">压缩</text>
+<text x="605" y="204" text-anchor="middle" class="label">做功</text>
+<text x="700" y="204" text-anchor="middle" class="label">排气</text>
+</g>
+<text x="660" y="250" text-anchor="middle" class="small">四冲程循环</text>
+<text x="660" y="270" text-anchor="middle" class="small" id="angleText">曲轴转角: 0°</text>
+</svg>
+<div class="btn"><button onclick="toggleAnim()">暂停/继续</button></div>
+</div>
+<script>
+let angle=0, running=true, lastTime=0;
+const TAU=Math.PI*2;
+function update(t){
+  if(!lastTime)lastTime=t;
+  const dt=(t-lastTime)/1000; lastTime=t;
+  if(running)angle=(angle+dt*90)%720;
+  const rad=angle*Math.PI/180;
+  const pistonY=370-120*Math.sin(rad);
+  document.getElementById('piston').setAttribute('y',pistonY);
+  document.getElementById('rod').setAttribute('y1',pistonY+30);
+  const crankEndX=370+18*Math.sin(rad);
+  const crankEndY=470-18*Math.cos(rad);
+  document.getElementById('crankPin').setAttribute('x2',crankEndX);
+  document.getElementById('crankPin').setAttribute('y2',crankEndY);
+  document.getElementById('rod').setAttribute('x2',crankEndX);
+  document.getElementById('rod').setAttribute('y2',crankEndY);
+  const intakeOpen=angle<180;
+  const exhaustOpen=angle>=540;
+  document.getElementById('intakeValve').setAttribute('transform',intakeOpen?'translate(0,8)':'translate(0,0)');
+  document.getElementById('exhaustValve').setAttribute('transform',exhaustOpen?'translate(0,8)':'translate(0,0)');
+  const spark=angle>=350&&angle<=370;
+  document.getElementById('sparkFlash').setAttribute('opacity',spark?1:0);
+  let phase='进气', hl1=0.3,hl2=0.3,hl3=0.3,hl4=0.3;
+  if(angle<180){phase='进气';hl1=1;}
+  else if(angle<360){phase='压缩';hl2=1;}
+  else if(angle<540){phase='做功';hl3=1;}
+  else{phase='排气';hl4=1;}
+  document.getElementById('phaseText').textContent=phase;
+  document.getElementById('hl1').setAttribute('opacity',hl1);
+  document.getElementById('hl2').setAttribute('opacity',hl2);
+  document.getElementById('hl3').setAttribute('opacity',hl3);
+  document.getElementById('hl4').setAttribute('opacity',hl4);
+  document.getElementById('angleText').textContent='曲轴转角: '+Math.round(angle)+'°';
+  requestAnimationFrame(update);
+}
+function toggleAnim(){running=!running;}
+requestAnimationFrame(update);
+</script>
+</body>
+</html>

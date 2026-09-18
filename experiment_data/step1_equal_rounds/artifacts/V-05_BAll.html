@@ -1,0 +1,187 @@
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>蚁群觅食 · 路径强化</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #1a1e24; display: flex; justify-content: center; align-items: center; min-height: 100vh; font-family: system-ui, sans-serif; }
+        .wrap { background: #22272e; border-radius: 24px; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); }
+        .title { color: #b7c9d6; text-align: center; font-weight: 500; letter-spacing: 1px; margin-bottom: 8px; font-size: 1.1rem; }
+        .stats { display: flex; justify-content: space-between; color: #8a9aa8; font-size: 0.9rem; padding: 0 8px 8px; }
+        .stats span { background: #2f3640; padding: 4px 12px; border-radius: 30px; }
+        svg { display: block; background: #1b2128; border-radius: 16px; width: 800px; height: 500px; }
+        .legend { display: flex; gap: 20px; justify-content: center; color: #a0b3c0; font-size: 0.8rem; padding-top: 10px; }
+        .legend i { display: inline-block; width: 20px; height: 4px; border-radius: 4px; margin-right: 6px; vertical-align: middle; }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <div class="title">🐜 蚁群觅食 · 信息素路径强化</div>
+    <div class="stats">
+        <span>🐜 短路径蚂蚁: <span id="shortCount">0</span></span>
+        <span>🐜 长路径蚂蚁: <span id="longCount">0</span></span>
+        <span>⏱️ 时间步: <span id="timeStep">0</span></span>
+    </div>
+    <svg id="scene" viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+            <radialGradient id="nestGrad" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#4d5a4a"/>
+                <stop offset="100%" stop-color="#2e3b2e"/>
+            </radialGradient>
+            <radialGradient id="foodGrad" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#d4a373"/>
+                <stop offset="100%" stop-color="#8b5e34"/>
+            </radialGradient>
+        </defs>
+        <circle cx="120" cy="400" r="28" fill="url(#nestGrad)" stroke="#5f7355" stroke-width="2"/>
+        <text x="120" y="408" font-size="10" fill="#d9d0b5" text-anchor="middle" font-weight="bold">蚁巢</text>
+        <circle cx="680" cy="100" r="24" fill="url(#foodGrad)" stroke="#b08968" stroke-width="2"/>
+        <text x="680" y="106" font-size="10" fill="#f0e6d2" text-anchor="middle" font-weight="bold">食物</text>
+        <path id="longPath" d="M120,400 Q300,150 680,100" fill="none" stroke="#6a8f6a" stroke-width="3" stroke-linecap="round" opacity="0.15"/>
+        <path id="shortPath" d="M120,400 L680,100" fill="none" stroke="#8fc98f" stroke-width="3" stroke-linecap="round" opacity="0.15"/>
+        <path id="pheromoneLong" d="M120,400 Q300,150 680,100" fill="none" stroke="#7fb87f" stroke-width="5" stroke-linecap="round" opacity="0.1"/>
+        <path id="pheromoneShort" d="M120,400 L680,100" fill="none" stroke="#9fdf9f" stroke-width="8" stroke-linecap="round" opacity="0.1"/>
+        <g id="antsGroup"></g>
+        <text x="350" y="210" font-size="12" fill="#a7c4a7" opacity="0.7">长路径 (绕远)</text>
+        <text x="380" y="270" font-size="12" fill="#b8e0b8" opacity="0.8">短路径 (直线)</text>
+    </svg>
+    <div class="legend">
+        <span><i style="background:#9fdf9f;"></i> 短路径信息素</span>
+        <span><i style="background:#7fb87f;"></i> 长路径信息素</span>
+        <span style="color:#c9d6cf;">⬤ 蚂蚁</span>
+    </div>
+</div>
+<script>
+(function() {
+    let SHORT_PATH_LEN = 620;
+    let LONG_PATH_LEN = 980;
+    const ANT_COUNT = 5;
+    const VOLATILITY = 0.02;
+    let SHORT_BOOST = 0.15;
+    let LONG_BOOST = 0.04;
+    let RANDOM_FACTOR = 0.7;
+    let pheromoneShort = 0.3;
+    let pheromoneLong = 0.2;
+    let timeStep = 0;
+    let shortAnts = 0;
+    let longAnts = 0;
+    let ants = [];
+    for (let i = 0; i < ANT_COUNT; i++) {
+        let path = (i < Math.floor(ANT_COUNT/2)) ? 'short' : 'long';
+        if (i === 0) path = 'short';
+        if (i === 1) path = 'long';
+        ants.push({ path: path, progress: Math.random(), speed: 0.008 + Math.random() * 0.006, size: 5 });
+    }
+    const antsGroup = document.getElementById('antsGroup');
+    const shortCountEl = document.getElementById('shortCount');
+    const longCountEl = document.getElementById('longCount');
+    const timeStepEl = document.getElementById('timeStep');
+    const pheromoneShortEl = document.getElementById('pheromoneShort');
+    const pheromoneLongEl = document.getElementById('pheromoneLong');
+    function getPointOnPath(pathId, t) {
+        const path = document.getElementById(pathId);
+        const len = path.getTotalLength();
+        const pt = path.getPointAtLength(Math.min(t, 1) * len);
+        return { x: pt.x, y: pt.y };
+    }
+    function updateAnts() {
+        antsGroup.innerHTML = '';
+        shortAnts = 0;
+        longAnts = 0;
+        for (let ant of ants) {
+            ant.progress += ant.speed;
+            if (ant.progress >= 1.0) {
+                ant.progress = 0.0;
+                if (ant.path === 'short') {
+                    pheromoneShort = Math.min(1.0, pheromoneShort + SHORT_BOOST);
+                } else {
+                    pheromoneLong = Math.min(1.0, pheromoneLong + LONG_BOOST);
+                }
+                chooseNewPath(ant);
+            }
+            if (ant.path === 'short') shortAnts++;
+            else longAnts++;
+            let pathId = (ant.path === 'short') ? 'shortPath' : 'longPath';
+            let pos = getPointOnPath(pathId, ant.progress);
+            const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            circle.setAttribute('cx', pos.x);
+            circle.setAttribute('cy', pos.y);
+            circle.setAttribute('r', ant.size);
+            circle.setAttribute('fill', '#e0b84c');
+            circle.setAttribute('stroke', '#8a6d2b');
+            circle.setAttribute('stroke-width', '1.2');
+            const line1 = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            const line2 = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            const angle = (ant.path === 'short') ? 0.6 : -0.6;
+            const dx = Math.cos(angle) * 6, dy = Math.sin(angle) * 6;
+            line1.setAttribute('x1', pos.x + 3); line1.setAttribute('y1', pos.y - 2);
+            line1.setAttribute('x2', pos.x + 3 + dx); line1.setAttribute('y2', pos.y - 2 + dy);
+            line1.setAttribute('stroke', '#d4b483'); line1.setAttribute('stroke-width', '1');
+            line2.setAttribute('x1', pos.x + 3); line2.setAttribute('y1', pos.y + 2);
+            line2.setAttribute('x2', pos.x + 3 + dx); line2.setAttribute('y2', pos.y + 2 + dy);
+            line2.setAttribute('stroke', '#d4b483'); line2.setAttribute('stroke-width', '1');
+            antsGroup.appendChild(circle);
+            antsGroup.appendChild(line1);
+            antsGroup.appendChild(line2);
+        }
+        shortCountEl.textContent = shortAnts;
+        longCountEl.textContent = longAnts;
+        timeStepEl.textContent = timeStep;
+    }
+    function chooseNewPath(ant) {
+        const totalPheromone = pheromoneShort + pheromoneLong;
+        const shortProb = (pheromoneShort / totalPheromone) * (1 - RANDOM_FACTOR) + (Math.random() * RANDOM_FACTOR);
+        const rand = Math.random();
+        if (rand < shortProb) {
+            ant.path = 'short';
+        } else {
+            ant.path = 'long';
+        }
+        if (shortAnts === 0 && ant.path === 'long' && ants.length > 1) {
+            ant.path = 'short';
+        } else if (longAnts === 0 && ant.path === 'short' && ants.length > 1) {
+            ant.path = 'long';
+        }
+    }
+    function updatePheromones() {
+        pheromoneShort = Math.max(0.05, pheromoneShort - VOLATILITY);
+        pheromoneLong = Math.max(0.05, pheromoneLong - VOLATILITY);
+        pheromoneShort = Math.min(1.0, pheromoneShort);
+        pheromoneLong = Math.min(1.0, pheromoneLong);
+        pheromoneShortEl.setAttribute('opacity', pheromoneShort * 1.0);
+        pheromoneLongEl.setAttribute('opacity', pheromoneLong * 0.9);
+        pheromoneShortEl.setAttribute('stroke-width', 2 + pheromoneShort * 6);
+        pheromoneLongEl.setAttribute('stroke-width', 2 + pheromoneLong * 3);
+        document.getElementById('shortPath').setAttribute('opacity', 0.15 + pheromoneShort * 0.7);
+        document.getElementById('longPath').setAttribute('opacity', 0.15 + pheromoneLong * 0.5);
+    }
+    function initAnts() {
+        for (let ant of ants) {
+            ant.progress = Math.random() * 0.8;
+        }
+        ants[0].path = 'short';
+        ants[1].path = 'long';
+        ants[2].path = 'short';
+        ants[3].path = 'long';
+        ants[4].path = 'long';
+    }
+    function simulationStep() {
+        timeStep++;
+        updatePheromones();
+        updateAnts();
+        if (timeStep < 200) {
+            RANDOM_FACTOR = Math.max(0.15, 0.7 - timeStep * 0.00275);
+        } else {
+            RANDOM_FACTOR = 0.15;
+        }
+        requestAnimationFrame(simulationStep);
+    }
+    initAnts();
+    updateAnts();
+    updatePheromones();
+    requestAnimationFrame(simulationStep);
+})();
+</script>
+</body>
+</html>
