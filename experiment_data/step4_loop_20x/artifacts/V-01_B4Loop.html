@@ -1,0 +1,185 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>鹈鹕骑行 · 循环动画</title>
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(145deg, #d4eafc 0%, #f2f9ff 100%);
+            font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(4px);
+            border-radius: 48px;
+            padding: 20px 20px 28px;
+            box-shadow: 0 20px 35px rgba(0, 30, 50, 0.2);
+            border: 1px solid rgba(255,255,255,0.8);
+        }
+        svg {
+            display: block;
+            width: min(680px, 90vw);
+            height: auto;
+            border-radius: 32px;
+            background: #eaf6ff;
+            box-shadow: inset 0 0 0 2px white, 0 10px 20px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <svg viewBox="0 0 600 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="鹈鹕骑着自行车动画">
+        <defs>
+            <radialGradient id="wheelGrad" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#ffffff"/>
+                <stop offset="70%" stop-color="#d9e6f2"/>
+                <stop offset="100%" stop-color="#9bb7d4"/>
+            </radialGradient>
+            <linearGradient id="pelicanBody" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fdfbf3"/>
+                <stop offset="100%" stop-color="#e8dccc"/>
+            </linearGradient>
+            <linearGradient id="pouchGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#f7c873"/>
+                <stop offset="100%" stop-color="#e09f3e"/>
+            </linearGradient>
+            <linearGradient id="groundGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#b5d6a7"/>
+                <stop offset="100%" stop-color="#7fb07f"/>
+            </linearGradient>
+        </defs>
+
+        <rect x="0" y="300" width="600" height="100" fill="url(#groundGrad)" rx="0"/>
+        <rect x="0" y="300" width="600" height="10" fill="#8fbc8f" opacity="0.5"/>
+
+        <circle cx="520" cy="70" r="34" fill="#ffe28a" opacity="0.8"/>
+        <g fill="#ffffff" opacity="0.7">
+            <ellipse cx="80" cy="60" rx="35" ry="14">
+                <animateTransform attributeName="transform" type="translate" values="0 0; 30 0; 0 0" dur="12s" repeatCount="indefinite"/>
+            </ellipse>
+            <ellipse cx="110" cy="50" rx="25" ry="12">
+                <animateTransform attributeName="transform" type="translate" values="0 0; 20 0; 0 0" dur="10s" repeatCount="indefinite"/>
+            </ellipse>
+            <ellipse cx="60" cy="45" rx="20" ry="10">
+                <animateTransform attributeName="transform" type="translate" values="0 0; 15 0; 0 0" dur="14s" repeatCount="indefinite"/>
+            </ellipse>
+        </g>
+
+        <g id="bike-and-pelican">
+            <animateTransform attributeName="transform" type="translate" values="600 0; 0 0" dur="8s" repeatCount="indefinite" calcMode="linear"/>
+            <g id="bike">
+                <g transform="translate(180, 280)">
+                    <g>
+                        <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="1.6s" repeatCount="indefinite" calcMode="linear"/>
+                        <circle cx="0" cy="0" r="45" fill="none" stroke="#4a5a6a" stroke-width="6"/>
+                        <circle cx="0" cy="0" r="45" fill="url(#wheelGrad)" stroke="#3a4a5a" stroke-width="3"/>
+                        <line x1="0" y1="-45" x2="0" y2="45" stroke="#6b7c8c" stroke-width="2"/>
+                        <line x1="-45" y1="0" x2="45" y2="0" stroke="#6b7c8c" stroke-width="2"/>
+                        <line x1="-32" y1="-32" x2="32" y2="32" stroke="#6b7c8c" stroke-width="2"/>
+                        <line x1="32" y1="-32" x2="-32" y2="32" stroke="#6b7c8c" stroke-width="2"/>
+                        <circle cx="0" cy="0" r="8" fill="#3a4a5a"/>
+                    </g>
+                </g>
+
+                <g transform="translate(360, 280)">
+                    <g>
+                        <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="1.6s" repeatCount="indefinite" calcMode="linear"/>
+                        <circle cx="0" cy="0" r="45" fill="none" stroke="#4a5a6a" stroke-width="6"/>
+                        <circle cx="0" cy="0" r="45" fill="url(#wheelGrad)" stroke="#3a4a5a" stroke-width="3"/>
+                        <line x1="0" y1="-45" x2="0" y2="45" stroke="#6b7c8c" stroke-width="2"/>
+                        <line x1="-45" y1="0" x2="45" y2="0" stroke="#6b7c8c" stroke-width="2"/>
+                        <line x1="-32" y1="-32" x2="32" y2="32" stroke="#6b7c8c" stroke-width="2"/>
+                        <line x1="32" y1="-32" x2="-32" y2="32" stroke="#6b7c8c" stroke-width="2"/>
+                        <circle cx="0" cy="0" r="8" fill="#3a4a5a"/>
+                    </g>
+                </g>
+
+                <g stroke="#2c3e50" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="180" y1="280" x2="300" y2="230"/>
+                    <line x1="300" y1="230" x2="300" y2="170"/>
+                    <line x1="300" y1="170" x2="360" y2="280"/>
+                    <line x1="180" y1="280" x2="300" y2="170"/>
+                    <line x1="360" y1="280" x2="300" y2="230"/>
+                    <line x1="360" y1="280" x2="350" y2="170"/>
+                    <line x1="350" y1="170" x2="380" y2="165"/>
+                </g>
+
+                <path d="M180 280 L300 230 L360 280" stroke="#5a6a7a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.8"/>
+                <path d="M190 275 L300 235 M210 270 L300 240 M230 265 L300 245 M250 260 L300 250 M270 255 L300 255 M290 250 L300 260 M310 250 L300 265 M330 255 L300 270 M350 260 L300 275" stroke="#7a8a9a" stroke-width="1.5" fill="none" opacity="0.6"/>
+
+                <line x1="300" y1="170" x2="300" y2="165" stroke="#2c3e50" stroke-width="5" stroke-linecap="round"/>
+                <ellipse cx="300" cy="165" rx="18" ry="7" fill="#4a3b2a" transform="rotate(-8 300 165)"/>
+                <path d="M350 170 Q340 155 355 150" stroke="#2c3e50" stroke-width="5" fill="none" stroke-linecap="round"/>
+                <circle cx="355" cy="150" r="5" fill="#2c3e50"/>
+
+                <g transform="translate(300, 230)">
+                    <g>
+                        <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="1.6s" repeatCount="indefinite" calcMode="linear"/>
+                        <line x1="0" y1="0" x2="0" y2="-28" stroke="#1f2a36" stroke-width="6" stroke-linecap="round"/>
+                        <line x1="0" y1="0" x2="0" y2="28" stroke="#1f2a36" stroke-width="6" stroke-linecap="round"/>
+                        <rect x="-8" y="-34" width="16" height="6" rx="2" fill="#2c3e50"/>
+                        <rect x="-8" y="28" width="16" height="6" rx="2" fill="#2c3e50"/>
+                        <circle cx="0" cy="0" r="8" fill="#3a4a5a"/>
+                    </g>
+                </g>
+            </g>
+
+            <g id="pelican">
+                <g>
+                    <animateTransform attributeName="transform" type="translate" values="0 0; 0 -6; 0 0; 0 4; 0 0" dur="1.6s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1; 0.4 0 0.6 1; 0.4 0 0.6 1" keyTimes="0; 0.25; 0.5; 0.75; 1"/>
+                    
+                    <ellipse cx="300" cy="140" rx="38" ry="30" fill="url(#pelicanBody)" stroke="#8a7a5a" stroke-width="2"/>
+                    <path d="M262 140 Q240 135 245 150 Q255 155 265 145" fill="#d8cbb0" stroke="#8a7a5a" stroke-width="1.5"/>
+                    
+                    <g>
+                        <animateTransform attributeName="transform" type="rotate" values="-10 300 130; 15 300 130; -10 300 130" dur="1.6s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1" keyTimes="0; 0.5; 1"/>
+                        <path d="M285 135 Q260 100 235 110 Q255 125 275 140" fill="#d8cbb0" stroke="#8a7a5a" stroke-width="2"/>
+                        <path d="M315 135 Q345 95 365 105 Q340 125 320 145" fill="#efe6d2" stroke="#8a7a5a" stroke-width="2"/>
+                    </g>
+                    
+                    <circle cx="322" cy="128" r="5" fill="white"/>
+                    <circle cx="324" cy="128" r="2.8" fill="#1a1a1a"/>
+                    <circle cx="325" cy="126" r="1.2" fill="white"/>
+                    
+                    <g>
+                        <path d="M335 130 Q370 120 395 125 Q370 135 335 138" fill="#f5e6c4" stroke="#8a7a5a" stroke-width="2"/>
+                        <path d="M335 138 Q360 145 380 155 Q365 160 335 145" fill="url(#pouchGrad)" stroke="#c07a2a" stroke-width="1.8"/>
+                        <animate attributeName="opacity" values="0.9;1;0.9" dur="1.6s" repeatCount="indefinite"/>
+                    </g>
+                    
+                    <path d="M295 110 Q300 95 310 105" stroke="#b09a70" stroke-width="2" fill="none"/>
+                    
+                    <g>
+                        <animateTransform attributeName="transform" type="rotate" values="-20 300 170; 20 300 170; -20 300 170" dur="1.6s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1" keyTimes="0; 0.5; 1"/>
+                        <path d="M285 170 L285 205 L275 215" stroke="#e09f3e" stroke-width="4" fill="none" stroke-linecap="round"/>
+                        <path d="M315 170 L315 205 L305 215" stroke="#e09f3e" stroke-width="4" fill="none" stroke-linecap="round"/>
+                    </g>
+                </g>
+            </g>
+        </g>
+
+        <g fill="#6a9e6a" opacity="0.7">
+            <path d="M120 310 Q125 290 130 310"/>
+            <path d="M480 310 Q485 295 490 310"/>
+            <path d="M250 315 Q255 300 260 315"/>
+            <path d="M540 315 Q545 300 550 315"/>
+        </g>
+
+        <circle cx="200" cy="120" r="4" fill="#ffb347">
+            <animate attributeName="cy" values="120;100;120" dur="2s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="0.6;1;0.6" dur="2s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="430" cy="90" r="3" fill="#ffb347">
+            <animate attributeName="cy" values="90;70;90" dur="1.8s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="0.5;1;0.5" dur="1.8s" repeatCount="indefinite"/>
+        </circle>
+    </svg>
+</div>
+</body>
+</html>
