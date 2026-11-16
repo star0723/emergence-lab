@@ -1,0 +1,189 @@
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>蚁群觅食 · 路径强化</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0e1a1f;display:flex;justify-content:center;align-items:center;min-height:100vh;font-family:system-ui,sans-serif}
+.wrap{background:#16262e;border-radius:24px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,0.6)}
+svg{display:block;border-radius:16px;background:#1d2f38;width:800px;height:600px}
+.legend{display:flex;justify-content:space-between;color:#bcd3dd;font-size:12px;margin-top:12px;padding:0 8px}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:20px;height:4px;border-radius:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<svg id="antWorld" viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<radialGradient id="nestGlow" cx="50%" cy="50%" r="50%">
+<stop offset="0%" stop-color="#3d5a3d" stop-opacity="0.9"/>
+<stop offset="100%" stop-color="#1d2f38" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="foodGlow" cx="50%" cy="50%" r="50%">
+<stop offset="0%" stop-color="#7a5e3a" stop-opacity="0.8"/>
+<stop offset="100%" stop-color="#1d2f38" stop-opacity="0"/>
+</radialGradient>
+</defs>
+<rect width="800" height="600" fill="#1d2f38"/>
+<circle cx="130" cy="300" r="28" fill="#2f4f3f" stroke="#5f8b6f" stroke-width="2"/>
+<circle cx="130" cy="300" r="18" fill="#1d2f38" stroke="#3f6f4f" stroke-width="1.5" stroke-dasharray="3 2"/>
+<text x="130" y="345" fill="#9fc7ae" font-size="13" text-anchor="middle" font-weight="bold">蚁巢</text>
+<circle cx="670" cy="300" r="22" fill="#6b4f2a" stroke="#b38f5a" stroke-width="2"/>
+<circle cx="670" cy="300" r="12" fill="#4f3a1f" stroke="#d4b47a" stroke-width="1.5"/>
+<text x="670" y="345" fill="#d4b47a" font-size="13" text-anchor="middle" font-weight="bold">食物</text>
+<path id="shortPathBase" d="M 158 280 Q 300 180 450 240 Q 560 280 648 290" fill="none" stroke="#3f5f4f" stroke-width="2" stroke-dasharray="6 4" opacity="0.3"/>
+<path id="longPathBase" d="M 158 320 Q 280 420 420 460 Q 560 440 648 310" fill="none" stroke="#5f4f3f" stroke-width="2" stroke-dasharray="6 4" opacity="0.3"/>
+<path id="pherShort" d="M 158 280 Q 300 180 450 240 Q 560 280 648 290" fill="none" stroke="#7ed47e" stroke-width="2" stroke-linecap="round" opacity="0.15"/>
+<path id="pherLong" d="M 158 320 Q 280 420 420 460 Q 560 440 648 310" fill="none" stroke="#d4a37e" stroke-width="2" stroke-linecap="round" opacity="0.1"/>
+<g id="antsGroup"></g>
+<g transform="translate(20,500)">
+<rect x="0" y="0" width="180" height="40" rx="6" fill="#0e1a1f" stroke="#3f5f4f" stroke-width="1" opacity="0.9"/>
+<text x="10" y="16" fill="#bcd3dd" font-size="10">短路径浓度</text>
+<rect x="10" y="22" width="150" height="8" rx="4" fill="#1f3f2f"/>
+<rect id="shortBar" x="10" y="22" width="20" height="8" rx="4" fill="#7ed47e" opacity="0.9"/>
+<text id="shortVal" x="165" y="30" fill="#9fc7ae" font-size="10">0.15</text>
+</g>
+<g transform="translate(600,500)">
+<rect x="0" y="0" width="180" height="40" rx="6" fill="#0e1a1f" stroke="#5f4f3f" stroke-width="1" opacity="0.9"/>
+<text x="10" y="16" fill="#bcd3dd" font-size="10">长路径浓度</text>
+<rect x="10" y="22" width="150" height="8" rx="4" fill="#3f2f1f"/>
+<rect id="longBar" x="10" y="22" width="20" height="8" rx="4" fill="#d4a37e" opacity="0.9"/>
+<text id="longVal" x="165" y="30" fill="#d4b47a" font-size="10">0.10</text>
+</g>
+</svg>
+<div class="legend">
+<span><i style="background:#7ed47e"></i>短路径信息素</span>
+<span><i style="background:#d4a37e"></i>长路径信息素</span>
+<span style="color:#9fc7ae">🐜蚂蚁:<span id="antCount">8</span></span>
+<span style="color:#d4b47a">短路径占比:<span id="shortPercent">50%</span></span>
+</div>
+</div>
+<script>
+(function(){
+const SHORT_PATH='M 158 280 Q 300 180 450 240 Q 560 280 648 290';
+const LONG_PATH='M 158 320 Q 280 420 420 460 Q 560 440 648 310';
+let pherShort=0.15,pherLong=0.10;
+const EVAPORATION=0.99;
+const DEPOSIT_SHORT=0.05,DEPOSIT_LONG=0.02;
+const ANT_COUNT=8;
+let ants=[];
+for(let i=0;i<ANT_COUNT;i++){
+ants.push({t:Math.random(),path:i<4?0:1,dir:Math.random()<0.5?0:1,speed:0.002+Math.random()*0.0015,lastSwitch:0});
+}
+const pherShortEl=document.getElementById('pherShort');
+const pherLongEl=document.getElementById('pherLong');
+const antsGroup=document.getElementById('antsGroup');
+const shortBar=document.getElementById('shortBar');
+const longBar=document.getElementById('longBar');
+const shortVal=document.getElementById('shortVal');
+const longVal=document.getElementById('longVal');
+const antCountEl=document.getElementById('antCount');
+const shortPercentEl=document.getElementById('shortPercent');
+const shortPathEl=document.createElementNS('http://www.w3.org/2000/svg','path');
+shortPathEl.setAttribute('d',SHORT_PATH);
+const longPathEl=document.createElementNS('http://www.w3.org/2000/svg','path');
+longPathEl.setAttribute('d',LONG_PATH);
+function getPointAt(pathEl,t){
+const len=pathEl.getTotalLength();
+const pt=pathEl.getPointAtLength(Math.min(t,1)*len);
+return{x:pt.x,y:pt.y};
+}
+function createAntDOM(){
+const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+g.setAttribute('class','ant');
+const body=document.createElementNS('http://www.w3.org/2000/svg','ellipse');
+body.setAttribute('rx','4.5');body.setAttribute('ry','3');
+body.setAttribute('fill','#e8d8b0');body.setAttribute('stroke','#3f2f1f');body.setAttribute('stroke-width','0.8');
+g.appendChild(body);
+const head=document.createElementNS('http://www.w3.org/2000/svg','circle');
+head.setAttribute('r','2.8');head.setAttribute('cx','4');head.setAttribute('fill','#d4b47a');
+g.appendChild(head);
+const a1=document.createElementNS('http://www.w3.org/2000/svg','line');
+a1.setAttribute('x1','5');a1.setAttribute('y1','-1');a1.setAttribute('x2','8');a1.setAttribute('y2','-4');
+a1.setAttribute('stroke','#3f2f1f');a1.setAttribute('stroke-width','0.8');
+const a2=document.createElementNS('http://www.w3.org/2000/svg','line');
+a2.setAttribute('x1','5');a2.setAttribute('y1','1');a2.setAttribute('x2','8');a2.setAttribute('y2','4');
+a2.setAttribute('stroke','#3f2f1f');a2.setAttribute('stroke-width','0.8');
+g.appendChild(a1);g.appendChild(a2);
+for(let i=-1;i<=1;i+=2){
+const leg=document.createElementNS('http://www.w3.org/2000/svg','line');
+leg.setAttribute('x1','-2');leg.setAttribute('y1',i*2);leg.setAttribute('x2','-5');leg.setAttribute('y2',i*4);
+leg.setAttribute('stroke','#3f2f1f');leg.setAttribute('stroke-width','0.7');
+g.appendChild(leg);
+}
+return g;
+}
+for(let i=0;i<ANT_COUNT;i++){
+const antG=createAntDOM();
+antG.setAttribute('data-index',i);
+antsGroup.appendChild(antG);
+}
+let frame=0;
+function updateAnts(){
+const antElements=antsGroup.children;
+let shortCount=0;
+for(let i=0;i<ants.length;i++){
+const ant=ants[i];
+if(ant.dir===0){
+ant.t+=ant.speed;
+if(ant.t>=1.0){
+ant.t=1.0;ant.dir=1;
+const pShort=pherShort/(pherShort+pherLong+0.01);
+if(Math.random()<pShort){ant.path=0;}else{ant.path=1;}
+ant.lastSwitch=frame;
+}
+}else{
+ant.t-=ant.speed;
+if(ant.t<=0.0){
+ant.t=0.0;ant.dir=0;
+const pShort=pherShort/(pherShort+pherLong+0.01);
+if(Math.random()<pShort){ant.path=0;}else{ant.path=1;}
+ant.lastSwitch=frame;
+}
+}
+if(ant.path===0){
+pherShort=Math.min(1.0,pherShort+DEPOSIT_SHORT);
+shortCount++;
+}else{
+pherLong=Math.min(1.0,pherLong+DEPOSIT_LONG);
+}
+const pathEl=ant.path===0?shortPathEl:longPathEl;
+const pos=getPointAt(pathEl,ant.t);
+const g=antElements[i];
+g.setAttribute('transform',`translate(${pos.x},${pos.y}) rotate(${ant.dir===0?0:180})`);
+}
+antCountEl.textContent=ANT_COUNT;
+const shortPct=Math.round((shortCount/ANT_COUNT)*100);
+shortPercentEl.textContent=shortPct+'%';
+}
+function updatePheromone(){
+pherShort*=EVAPORATION;
+pherLong*=EVAPORATION;
+pherShort=Math.max(0.02,pherShort);
+pherLong=Math.max(0.02,pherLong);
+const shortOp=0.1+pherShort*0.8;
+const shortW=2+pherShort*6;
+pherShortEl.setAttribute('stroke-opacity',shortOp.toFixed(2));
+pherShortEl.setAttribute('stroke-width',shortW.toFixed(1));
+const longOp=0.1+pherLong*0.8;
+const longW=2+pherLong*6;
+pherLongEl.setAttribute('stroke-opacity',longOp.toFixed(2));
+pherLongEl.setAttribute('stroke-width',longW.toFixed(1));
+shortBar.setAttribute('width',(pherShort*150).toFixed(1));
+longBar.setAttribute('width',(pherLong*150).toFixed(1));
+shortVal.textContent=pherShort.toFixed(2);
+longVal.textContent=pherLong.toFixed(2);
+}
+function loop(){
+frame++;
+updateAnts();
+updatePheromone();
+requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

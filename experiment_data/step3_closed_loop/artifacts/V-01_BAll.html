@@ -1,0 +1,189 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>鹈鹕骑行 · 循环动画</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: linear-gradient(145deg, #f7f3e9 0%, #e8f0fe 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: system-ui, sans-serif;
+        }
+        .bike-stage {
+            width: min(98vw, 800px);
+            aspect-ratio: 4/3;
+            background: #ffffffcc;
+            border-radius: 48px;
+            box-shadow: 0 20px 35px rgba(0,0,0,0.1), inset 0 0 0 2px #fff9;
+            backdrop-filter: blur(4px);
+            padding: 10px;
+        }
+        svg {
+            display: block;
+            width: 100%;
+            height: auto;
+            overflow: visible;
+            border-radius: 32px;
+            background: #fdfdfd;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+    </style>
+</head>
+<body>
+<div class="bike-stage">
+    <svg viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+            <g id="spoke-group">
+                <line x1="0" y1="0" x2="0" y2="-70" stroke="#5b4a3f" stroke-width="5" stroke-linecap="round"/>
+                <line x1="0" y1="0" x2="70" y2="0" stroke="#5b4a3f" stroke-width="5" stroke-linecap="round"/>
+                <line x1="0" y1="0" x2="0" y2="70" stroke="#5b4a3f" stroke-width="5" stroke-linecap="round"/>
+                <line x1="0" y1="0" x2="-70" y2="0" stroke="#5b4a3f" stroke-width="5" stroke-linecap="round"/>
+                <line x1="0" y1="0" x2="49.5" y2="49.5" stroke="#5b4a3f" stroke-width="4" stroke-linecap="round"/>
+                <line x1="0" y1="0" x2="-49.5" y2="49.5" stroke="#5b4a3f" stroke-width="4" stroke-linecap="round"/>
+                <line x1="0" y1="0" x2="-49.5" y2="-49.5" stroke="#5b4a3f" stroke-width="4" stroke-linecap="round"/>
+                <line x1="0" y1="0" x2="49.5" y2="-49.5" stroke="#5b4a3f" stroke-width="4" stroke-linecap="round"/>
+            </g>
+            <g id="crank-assembly">
+                <rect x="-8" y="-70" width="16" height="140" rx="8" fill="#3a2e28" />
+                <circle cx="0" cy="-70" r="14" fill="#2b1f1a" stroke="#f0e2c5" stroke-width="3"/>
+                <circle cx="0" cy="70" r="14" fill="#2b1f1a" stroke="#f0e2c5" stroke-width="3"/>
+                <rect x="-18" y="-82" width="36" height="10" rx="5" fill="#6b4f3a" />
+                <rect x="-18" y="72" width="36" height="10" rx="5" fill="#6b4f3a" />
+            </g>
+        </defs>
+
+        <circle cx="120" cy="120" r="45" fill="#eae2d6" opacity="0.5"/>
+        <circle cx="680" cy="90" r="60" fill="#eae2d6" opacity="0.4"/>
+        <path d="M0 520 Q200 500 400 520 T800 520 L800 600 L0 600 Z" fill="#d9d0b5" opacity="0.3"/>
+
+        <!-- 后轮静态层 (轮毂固定) -->
+        <g transform="translate(220, 400)">
+            <circle cx="0" cy="0" r="12" fill="#5a4a3d" stroke="#f0e6d2" stroke-width="3"/>
+        </g>
+        <!-- 前轮静态层 -->
+        <g transform="translate(580, 400)">
+            <circle cx="0" cy="0" r="12" fill="#5a4a3d" stroke="#f0e6d2" stroke-width="3"/>
+        </g>
+
+        <!-- 后轮旋转组 (辐条+轮胎) -->
+        <g id="wheel-left-rot" transform="translate(220, 400)">
+            <circle cx="0" cy="0" r="70" fill="none" stroke="#4d3e32" stroke-width="14" />
+            <circle cx="0" cy="0" r="70" fill="none" stroke="#fbf4e6" stroke-width="6" stroke-dasharray="10 14" />
+            <use href="#spoke-group" />
+        </g>
+        <!-- 前轮旋转组 -->
+        <g id="wheel-right-rot" transform="translate(580, 400)">
+            <circle cx="0" cy="0" r="70" fill="none" stroke="#4d3e32" stroke-width="14" />
+            <circle cx="0" cy="0" r="70" fill="none" stroke="#fbf4e6" stroke-width="6" stroke-dasharray="10 14" />
+            <use href="#spoke-group" />
+        </g>
+
+        <!-- 车架 -->
+        <g stroke="#3f3229" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none">
+            <line x1="220" y1="400" x2="330" y2="320" />
+            <line x1="580" y1="400" x2="470" y2="320" />
+            <line x1="330" y1="320" x2="360" y2="220" />
+            <line x1="360" y1="220" x2="470" y2="320" />
+            <line x1="470" y1="320" x2="520" y2="230" />
+            <line x1="520" y1="230" x2="580" y2="400" />
+            <line x1="220" y1="400" x2="400" y2="330" />
+            <line x1="400" y1="330" x2="580" y2="400" />
+        </g>
+
+        <ellipse cx="360" cy="205" rx="35" ry="14" fill="#5b3f2e" stroke="#2f241c" stroke-width="5" transform="rotate(-8 360 205)"/>
+
+        <g stroke="#3f3229" stroke-width="12" stroke-linecap="round" fill="none">
+            <line x1="520" y1="230" x2="545" y2="190" />
+            <line x1="545" y1="190" x2="575" y2="185" />
+            <line x1="545" y1="190" x2="515" y2="185" />
+        </g>
+        <circle cx="575" cy="185" r="10" fill="#2b1f1a" />
+        <circle cx="515" cy="185" r="10" fill="#2b1f1a" />
+
+        <circle cx="400" cy="330" r="18" fill="#4a3d32" stroke="#f0e2c5" stroke-width="4"/>
+
+        <!-- 曲柄旋转组 -->
+        <g transform="translate(400, 330)">
+            <g id="crank-rotator">
+                <use href="#crank-assembly" />
+            </g>
+        </g>
+
+        <!-- 鹈鹕整体 (位置以中轴为基准，向上偏移) -->
+        <g id="pelican-group" transform="translate(400, 180)">
+            <g id="body-bob">
+                <ellipse cx="0" cy="0" rx="65" ry="48" fill="#f7f1e1" stroke="#5b4a3f" stroke-width="6" />
+                <path d="M-55 10 Q-90 20 -95 -10 Q-70 -5 -55 -15" fill="#e8dcc8" stroke="#5b4a3f" stroke-width="4"/>
+                <g id="wing-left" transform="translate(-20, -20)">
+                    <path d="M0 0 Q-35 -30 -70 -15 Q-45 5 -20 15 Z" fill="#e3d6c0" stroke="#5b4a3f" stroke-width="5"/>
+                </g>
+                <g id="wing-right" transform="translate(20, -20)">
+                    <path d="M0 0 Q35 -30 70 -15 Q45 5 20 15 Z" fill="#e3d6c0" stroke="#5b4a3f" stroke-width="5"/>
+                </g>
+
+                <g transform="translate(55, -30)">
+                    <circle cx="0" cy="0" r="28" fill="#f7f1e1" stroke="#5b4a3f" stroke-width="5"/>
+                    <circle cx="12" cy="-8" r="6" fill="#1f1a15" />
+                    <circle cx="14" cy="-10" r="2.5" fill="white" />
+                    <path d="M15 -6 L75 -4 L15 6 Z" fill="#f0c98a" stroke="#5b4a3f" stroke-width="4" stroke-linejoin="round"/>
+                    <path d="M15 6 Q45 20 70 8 Q45 28 15 12 Z" fill="#f5b87e" stroke="#5b4a3f" stroke-width="4" stroke-linejoin="round"/>
+                    <path d="M25 12 Q40 20 60 10" fill="none" stroke="#d19a5b" stroke-width="2" opacity="0.6"/>
+                    <circle cx="30" cy="-4" r="2" fill="#3f3229"/>
+                </g>
+            </g>
+        </g>
+
+        <script>
+            (function(){
+                const svgEl = document.querySelector('svg');
+                const wheelLeft = svgEl.querySelector('#wheel-left-rot');
+                const wheelRight = svgEl.querySelector('#wheel-right-rot');
+                const crankGroup = svgEl.querySelector('#crank-rotator');
+                const pelicanGroup = svgEl.querySelector('#pelican-group');
+                const wingL = svgEl.querySelector('#wing-left');
+                const wingR = svgEl.querySelector('#wing-right');
+
+                const T = 2.4;
+                const bodyAmp = 16;
+                const wingAmp = 30;
+
+                let startTime = null;
+                function animate(timestamp) {
+                    if (!startTime) startTime = timestamp;
+                    const elapsed = (timestamp - startTime) / 1000;
+                    const t = (elapsed % T) / T;
+                    const angle = t * 2 * Math.PI;
+
+                    const wheelDeg = t * 360;
+
+                    wheelLeft.setAttribute('transform', `translate(220, 400) rotate(${wheelDeg})`);
+                    wheelRight.setAttribute('transform', `translate(580, 400) rotate(${wheelDeg})`);
+                    crankGroup.setAttribute('transform', `rotate(${wheelDeg})`);
+
+                    // 曲柄垂直时身体最高/最低: 使用cos, 曲柄90°(cos=0)身体居中? 但需求是曲柄垂直时身体最高/最低
+                    // 采用 -cos(angle): 曲柄0°(水平)身体中间, 90°(垂直向上)身体最高(-cos90=0), 270°(垂直向下)身体最低(-cos270=0) 
+                    // 但实际踩踏: 曲柄垂直向上时身体最高, 垂直向下时身体最低, 所以用 -cos(angle) 正好: 90°时 -cos90=0, 270°时 -cos270=0 不对
+                    // 改为 -Math.sin(angle) 已经实现: 90°时sin=1 -> -1 向上, 270°时sin=-1 -> +1 向下
+                    // 但评审建议用cos, 其实sin相位更符合: 曲柄90°(脚踏最高)身体最低? 不对, 脚踏最高时身体应该最高? 实际踩踏: 脚踏在最高点时腿伸直身体最高
+                    // 采用 -Math.sin(angle) 使曲柄90°身体最高, 270°身体最低
+                    const bodyOffset = -Math.sin(angle) * bodyAmp;
+                    pelicanGroup.setAttribute('transform', `translate(400, ${180 + bodyOffset})`);
+
+                    // 翅膀摆动与踩踏相位差90°: 用cos(angle) 或 sin(angle+π/2)
+                    const wingAngle = Math.sin(angle + Math.PI/2) * wingAmp;
+                    wingL.setAttribute('transform', `translate(-20, -20) rotate(${-wingAngle})`);
+                    wingR.setAttribute('transform', `translate(20, -20) rotate(${wingAngle})`);
+
+                    requestAnimationFrame(animate);
+                }
+                requestAnimationFrame(animate);
+            })();
+        </script>
+    </svg>
+</div>
+</body>
+</html>

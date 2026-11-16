@@ -1,0 +1,295 @@
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>神经网络训练循环 · 内联SVG动画</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background: #0d1117; display: flex; justify-content: center; align-items: center; min-height: 100vh; font-family: system-ui, 'Segoe UI', Roboto, sans-serif; }
+        .container { background: #161b22; border-radius: 28px; padding: 20px 24px 28px; box-shadow: 0 20px 40px rgba(0,0,0,0.6); max-width: 900px; width: fit-content; border: 1px solid #2d333b; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px; }
+        .title { color: #e6edf3; font-weight: 600; letter-spacing: 0.5px; font-size: 1.1rem; display: flex; align-items: center; gap: 8px; }
+        .title svg { width: 18px; height: 18px; fill: #58a6ff; }
+        .controls { display: flex; gap: 12px; align-items: center; }
+        .btn { background: #21262d; border: 1px solid #3d444d; color: #c9d1d9; padding: 6px 14px; border-radius: 40px; font-size: 0.8rem; font-weight: 500; cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 6px; }
+        .btn:hover { background: #30363d; border-color: #8b949e; }
+        .btn svg { width: 14px; height: 14px; fill: #c9d1d9; }
+        .loss-badge { background: #1f242c; padding: 4px 12px; border-radius: 40px; font-size: 0.8rem; color: #f0b429; border: 1px solid #3d444d; display: flex; gap: 6px; align-items: center; }
+        .loss-badge span { font-weight: 700; color: #f0b429; }
+        .svg-wrap { background: #0d1117; border-radius: 18px; padding: 12px 8px 4px; border: 1px solid #2d333b; }
+        svg { display: block; width: 100%; height: auto; }
+        .legend { display: flex; justify-content: center; gap: 28px; margin-top: 12px; font-size: 0.75rem; color: #8b949e; }
+        .legend-item { display: flex; align-items: center; gap: 6px; }
+        .dot-f { width: 10px; height: 10px; background: #3fb6ff; border-radius: 50%; box-shadow: 0 0 8px #3fb6ff; }
+        .dot-b { width: 10px; height: 10px; background: #ff5c7a; border-radius: 50%; box-shadow: 0 0 8px #ff5c7a; }
+        .note { text-align: center; color: #6e7681; font-size: 0.7rem; margin-top: 8px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <div class="title">
+            <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+            Neural Network · 3-4-2
+        </div>
+        <div class="controls">
+            <div class="loss-badge">loss <span id="lossValue">0.982</span></div>
+            <button class="btn" id="pauseBtn">
+                <svg viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                <span id="pauseLabel">暂停</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="svg-wrap">
+        <svg id="netSvg" viewBox="0 0 800 340" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <linearGradient id="lossGrad" x1="0" y1="1" x2="0" y2="0">
+                    <stop offset="0%" stop-color="#2ea043" stop-opacity="0.2"/>
+                    <stop offset="100%" stop-color="#f0b429" stop-opacity="0.6"/>
+                </linearGradient>
+                <filter id="glowF" x="-30%" y="-30%" width="160%" height="160%">
+                    <feGaussianBlur stdDeviation="3" result="blur"/>
+                    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                </filter>
+                <filter id="glowB" x="-30%" y="-30%" width="160%" height="160%">
+                    <feGaussianBlur stdDeviation="3" result="blur"/>
+                    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                </filter>
+            </defs>
+
+            <path d="M0 0 H800 M0 340 H800 M0 170 H800 M400 0 V340" stroke="#1c2128" stroke-width="1" fill="none" opacity="0.5"/>
+
+            <g id="inputLayer" fill="#58a6ff" stroke="#1f6feb" stroke-width="1.5">
+                <circle cx="120" cy="80" r="14" fill="#1f6feb" stroke="#58a6ff" stroke-width="2"/>
+                <circle cx="120" cy="170" r="14" fill="#1f6feb" stroke="#58a6ff" stroke-width="2"/>
+                <circle cx="120" cy="260" r="14" fill="#1f6feb" stroke="#58a6ff" stroke-width="2"/>
+            </g>
+            <g id="hiddenLayer" fill="#d29922" stroke="#9e6a03" stroke-width="1.5">
+                <circle cx="400" cy="50" r="14" fill="#9e6a03" stroke="#d29922" stroke-width="2"/>
+                <circle cx="400" cy="120" r="14" fill="#9e6a03" stroke="#d29922" stroke-width="2"/>
+                <circle cx="400" cy="200" r="14" fill="#9e6a03" stroke="#d29922" stroke-width="2"/>
+                <circle cx="400" cy="290" r="14" fill="#9e6a03" stroke="#d29922" stroke-width="2"/>
+            </g>
+            <g id="outputLayer" fill="#f85149" stroke="#da3633" stroke-width="1.5">
+                <circle cx="680" cy="110" r="14" fill="#da3633" stroke="#f85149" stroke-width="2"/>
+                <circle cx="680" cy="230" r="14" fill="#da3633" stroke="#f85149" stroke-width="2"/>
+            </g>
+
+            <g stroke="#3d444d" stroke-width="1.2" opacity="0.5">
+                <line x1="134" y1="80" x2="386" y2="50"/>
+                <line x1="134" y1="80" x2="386" y2="120"/>
+                <line x1="134" y1="80" x2="386" y2="200"/>
+                <line x1="134" y1="80" x2="386" y2="290"/>
+                <line x1="134" y1="170" x2="386" y2="50"/>
+                <line x1="134" y1="170" x2="386" y2="120"/>
+                <line x1="134" y1="170" x2="386" y2="200"/>
+                <line x1="134" y1="170" x2="386" y2="290"/>
+                <line x1="134" y1="260" x2="386" y2="50"/>
+                <line x1="134" y1="260" x2="386" y2="120"/>
+                <line x1="134" y1="260" x2="386" y2="200"/>
+                <line x1="134" y1="260" x2="386" y2="290"/>
+                <line x1="414" y1="50" x2="666" y2="110"/>
+                <line x1="414" y1="50" x2="666" y2="230"/>
+                <line x1="414" y1="120" x2="666" y2="110"/>
+                <line x1="414" y1="120" x2="666" y2="230"/>
+                <line x1="414" y1="200" x2="666" y2="110"/>
+                <line x1="414" y1="200" x2="666" y2="230"/>
+                <line x1="414" y1="290" x2="666" y2="110"/>
+                <line x1="414" y1="290" x2="666" y2="230"/>
+            </g>
+
+            <circle id="fwdDot1" r="5" fill="#3fb6ff" filter="url(#glowF)" opacity="0.9"/>
+            <circle id="fwdDot2" r="5" fill="#3fb6ff" filter="url(#glowF)" opacity="0.9"/>
+            <circle id="fwdDot3" r="5" fill="#3fb6ff" filter="url(#glowF)" opacity="0.9"/>
+            <circle id="bwdDot1" r="5" fill="#ff5c7a" filter="url(#glowB)" opacity="0.9"/>
+            <circle id="bwdDot2" r="5" fill="#ff5c7a" filter="url(#glowB)" opacity="0.9"/>
+
+            <polyline id="lossLine" fill="none" stroke="#f0b429" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" opacity="0.9"/>
+
+            <text id="weightInfo" x="400" y="325" text-anchor="middle" fill="#e6edf3" font-size="11" font-weight="500" opacity="0.9">w: 0.23 → 0.21</text>
+
+            <text id="phaseLabel" x="400" y="20" text-anchor="middle" fill="#e6edf3" font-size="13" font-weight="600" letter-spacing="1.5">前向传播</text>
+        </svg>
+    </div>
+
+    <div class="legend">
+        <div class="legend-item"><span class="dot-f"></span> 前向数据流</div>
+        <div class="legend-item"><span class="dot-b"></span> 反向梯度</div>
+        <div class="legend-item" style="gap:4px;"><span style="color:#f0b429; font-weight:700;">loss曲线</span></div>
+    </div>
+    <div class="note">⚡ 循环动画 · 权重更新 · 同步loss</div>
+</div>
+
+<script>
+(function(){
+    const svg = document.getElementById('netSvg');
+    const phaseLabel = document.getElementById('phaseLabel');
+    const lossValueSpan = document.getElementById('lossValue');
+    const lossLine = document.getElementById('lossLine');
+    const weightInfo = document.getElementById('weightInfo');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const pauseLabel = document.getElementById('pauseLabel');
+
+    const fwdDots = [
+        document.getElementById('fwdDot1'),
+        document.getElementById('fwdDot2'),
+        document.getElementById('fwdDot3')
+    ];
+    const bwdDots = [
+        document.getElementById('bwdDot1'),
+        document.getElementById('bwdDot2')
+    ];
+
+    const inputPts = [{x:120,y:80},{x:120,y:170},{x:120,y:260}];
+    const hiddenPts = [{x:400,y:50},{x:400,y:120},{x:400,y:200},{x:400,y:290}];
+    const outputPts = [{x:680,y:110},{x:680,y:230}];
+
+    let wIH = [
+        [0.23, 0.11, -0.42, 0.05],
+        [0.71, -0.33, 0.28, 0.14],
+        [-0.19, 0.64, -0.08, 0.37]
+    ];
+    let wHO = [
+        [0.52, -0.21],
+        [0.13, 0.74],
+        [-0.45, 0.33],
+        [0.28, -0.62]
+    ];
+
+    let phase = 'forward';
+    let t = 0;
+    const speed = 0.004;
+    let lossHistory = [0.982, 0.954, 0.921, 0.893, 0.862, 0.831, 0.795, 0.764, 0.731, 0.702, 0.674, 0.649, 0.621, 0.598, 0.572, 0.549, 0.528, 0.509, 0.488, 0.471];
+    let currentLoss = 0.982;
+    let paused = false;
+
+    function lerp(a, b, p) { return a + (b - a) * p; }
+
+    function updateLossLine() {
+        const N = lossHistory.length;
+        let pts = '';
+        for (let i = 0; i < N; i++) {
+            const x = 20 + (i / (N-1)) * 180;
+            const norm = lossHistory[i] / 1.0;
+            const y = 280 - (norm * 160);
+            pts += `${x.toFixed(1)},${y.toFixed(1)} `;
+        }
+        lossLine.setAttribute('points', pts.trim());
+    }
+
+    function updateWeightDisplay() {
+        const oldW = wIH[0][0];
+        const newW = oldW - 0.01;
+        wIH[0][0] = newW;
+        const oldHO = wHO[0][0];
+        const newHO = oldHO + 0.005;
+        wHO[0][0] = newHO;
+        weightInfo.textContent = `w₁: ${oldW.toFixed(3)} → ${newW.toFixed(3)}  |  w₅: ${oldHO.toFixed(3)} → ${newHO.toFixed(3)}`;
+    }
+
+    function updateLoss() {
+        currentLoss = Math.max(0.15, currentLoss * 0.97 - 0.002);
+        lossValueSpan.textContent = currentLoss.toFixed(3);
+        lossHistory.push(currentLoss);
+        if (lossHistory.length > 20) lossHistory.shift();
+        updateLossLine();
+    }
+
+    function moveForwardDots(progress) {
+        const paths = [
+            [inputPts[0], hiddenPts[0], hiddenPts[1], hiddenPts[2], hiddenPts[3]],
+            [inputPts[1], hiddenPts[0], hiddenPts[1], hiddenPts[2], hiddenPts[3]],
+            [inputPts[2], hiddenPts[0], hiddenPts[1], hiddenPts[2], hiddenPts[3]]
+        ];
+        for (let i = 0; i < 3; i++) {
+            const path = paths[i];
+            const seg = progress * (path.length - 1);
+            const idx = Math.min(Math.floor(seg), path.length - 2);
+            const local = seg - idx;
+            const p1 = path[idx];
+            const p2 = path[idx + 1];
+            fwdDots[i].setAttribute('cx', lerp(p1.x, p2.x, local));
+            fwdDots[i].setAttribute('cy', lerp(p1.y, p2.y, local));
+            fwdDots[i].setAttribute('opacity', 0.9);
+        }
+        if (progress >= 1) {
+            for (let i = 0; i < 3; i++) {
+                fwdDots[i].setAttribute('opacity', 0);
+            }
+        }
+    }
+
+    function moveBackwardDots(progress) {
+        const paths = [
+            [outputPts[0], hiddenPts[0], hiddenPts[1], hiddenPts[2], hiddenPts[3]],
+            [outputPts[1], hiddenPts[0], hiddenPts[1], hiddenPts[2], hiddenPts[3]]
+        ];
+        for (let i = 0; i < 2; i++) {
+            const path = paths[i];
+            const seg = progress * (path.length - 1);
+            const idx = Math.min(Math.floor(seg), path.length - 2);
+            const local = seg - idx;
+            const p1 = path[idx];
+            const p2 = path[idx + 1];
+            bwdDots[i].setAttribute('cx', lerp(p1.x, p2.x, local));
+            bwdDots[i].setAttribute('cy', lerp(p1.y, p2.y, local));
+            bwdDots[i].setAttribute('opacity', 0.9);
+        }
+        if (progress >= 1) {
+            for (let i = 0; i < 2; i++) {
+                bwdDots[i].setAttribute('opacity', 0);
+            }
+        }
+    }
+
+    function animate() {
+        if (paused) {
+            requestAnimationFrame(animate);
+            return;
+        }
+
+        if (phase === 'forward') {
+            phaseLabel.textContent = '前向传播';
+            t += speed;
+            if (t <= 1) {
+                moveForwardDots(t);
+            } else {
+                // 前向完成，隐藏点闪烁后进入反向
+                moveForwardDots(1);
+                phase = 'backward';
+                t = 0;
+            }
+        } else if (phase === 'backward') {
+            phaseLabel.textContent = '反向传播';
+            t += speed;
+            if (t <= 1) {
+                moveBackwardDots(t);
+            } else {
+                // 反向完成：更新权重、loss，重置
+                moveBackwardDots(1);
+                updateWeightDisplay();
+                updateLoss();
+                phase = 'forward';
+                t = 0;
+            }
+        }
+
+        requestAnimationFrame(animate);
+    }
+
+    // 初始化loss曲线
+    updateLossLine();
+
+    // 暂停/继续
+    pauseBtn.addEventListener('click', function() {
+        paused = !paused;
+        pauseLabel.textContent = paused ? '继续' : '暂停';
+    });
+
+    // 自动开始
+    requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>

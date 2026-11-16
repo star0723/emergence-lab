@@ -1,0 +1,130 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>鲁布·戈德堡机械 · 六阶循环</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #f5f7fa; display: flex; justify-content: center; align-items: center; min-height: 100vh; font-family: system-ui, sans-serif; }
+        .machine-wrap { background: white; border-radius: 28px; box-shadow: 0 12px 30px rgba(0,0,0,0.1); padding: 12px; }
+        svg { display: block; width: 800px; height: 500px; background: #f9fbfd; border-radius: 20px; border: 1px solid #dce5ed; }
+        .label { font-size: 15px; font-weight: 600; fill: #1a3f5c; letter-spacing: 0.3px; }
+        .sub-label { font-size: 11px; fill: #4a6b82; font-weight: 400; }
+        .static-part { fill: #b0c7db; stroke: #2c4b66; stroke-width: 1.5; }
+        .moving-part { fill: #e36b4d; stroke: #7a2e1a; stroke-width: 1.2; }
+        .metal { fill: #a3b9cc; stroke: #1f3a4e; stroke-width: 1.2; }
+        .wood { fill: #c9a87c; stroke: #6b4f2a; stroke-width: 1.2; }
+        .rope { stroke: #6b4f2a; stroke-width: 2.5; fill: none; }
+        .bell { fill: #f4c542; stroke: #8f6b1f; stroke-width: 1.5; }
+    </style>
+</head>
+<body>
+<div class="machine-wrap">
+<svg viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+        <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="4" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+            <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#eef2f6" stroke-width="0.5"/>
+        </pattern>
+    </defs>
+
+    <rect width="800" height="500" fill="url(#grid)"/>
+
+    <polygon class="wood" points="80,380 180,280 190,290 95,390" opacity="0.95"/>
+    <text x="105" y="375" class="label" font-size="14">1</text>
+    <text x="70" y="400" class="sub-label">斜坡</text>
+
+    <circle id="ball" r="13" fill="#d94f30" stroke="#7a2e1a" stroke-width="1.5" opacity="0">
+        <animate attributeName="opacity" values="0;1;1;0" dur="1.4s" repeatCount="indefinite" begin="0s" keyTimes="0;0.04;0.9;1"/>
+        <animateMotion dur="1.0s" repeatCount="indefinite" path="M 175,275 C 150,290 120,330 95,385 L 95,385" begin="0s" keyPoints="0;1" keyTimes="0;1" calcMode="linear"/>
+    </circle>
+
+    <polygon class="static-part" points="260,390 275,390 267,370" opacity="0.9"/>
+    <g id="seesaw">
+        <animateTransform attributeName="transform" type="rotate" values="-8 267 370; 8 267 370; -8 267 370" dur="1.6s" repeatCount="indefinite" begin="1.0s" calcMode="spline" keySplines="0.4 0 0.6 1;0.4 0 0.6 1"/>
+        <rect x="200" y="365" width="135" height="10" rx="4" class="wood" transform="rotate(-8 267 370)"/>
+        <circle cx="205" cy="368" r="10" class="metal" transform="rotate(-8 267 370)"/>
+        <text x="220" y="355" class="label" font-size="13" transform="rotate(-8 267 370)">2</text>
+        <text x="200" y="350" class="sub-label" transform="rotate(-8 267 370)">跷跷板</text>
+    </g>
+
+    <g id="dominoes" transform="translate(340, 340)">
+        <rect x="0" y="0" width="12" height="42" rx="2" fill="#e8c9a0" stroke="#7a5d3a" stroke-width="1.2" transform="rotate(0 6 42)">
+            <animateTransform attributeName="transform" type="rotate" values="0 6 42; 75 6 42; 75 6 42" dur="1.8s" repeatCount="indefinite" begin="2.0s" calcMode="spline" keySplines="0.3 0 0.7 1;0 0 1 1"/>
+        </rect>
+        <rect x="30" y="0" width="12" height="42" rx="2" fill="#e8c9a0" stroke="#7a5d3a" stroke-width="1.2" transform="rotate(0 6 42)">
+            <animateTransform attributeName="transform" type="rotate" values="0 6 42; 75 6 42; 75 6 42" dur="1.8s" repeatCount="indefinite" begin="2.25s" calcMode="spline" keySplines="0.3 0 0.7 1;0 0 1 1"/>
+        </rect>
+        <rect x="60" y="0" width="12" height="42" rx="2" fill="#e8c9a0" stroke="#7a5d3a" stroke-width="1.2" transform="rotate(0 6 42)">
+            <animateTransform attributeName="transform" type="rotate" values="0 6 42; 75 6 42; 75 6 42" dur="1.8s" repeatCount="indefinite" begin="2.5s" calcMode="spline" keySplines="0.3 0 0.7 1;0 0 1 1"/>
+        </rect>
+        <rect x="90" y="0" width="12" height="42" rx="2" fill="#e8c9a0" stroke="#7a5d3a" stroke-width="1.2" transform="rotate(0 6 42)">
+            <animateTransform attributeName="transform" type="rotate" values="0 6 42; 75 6 42; 75 6 42" dur="1.8s" repeatCount="indefinite" begin="2.75s" calcMode="spline" keySplines="0.3 0 0.7 1;0 0 1 1"/>
+        </rect>
+        <rect x="120" y="0" width="12" height="42" rx="2" fill="#e8c9a0" stroke="#7a5d3a" stroke-width="1.2" transform="rotate(0 6 42)">
+            <animateTransform attributeName="transform" type="rotate" values="0 6 42; 75 6 42; 75 6 42" dur="1.8s" repeatCount="indefinite" begin="3.0s" calcMode="spline" keySplines="0.3 0 0.7 1;0 0 1 1"/>
+        </rect>
+        <text x="20" y="-10" class="label" font-size="14">3</text>
+        <text x="40" y="-25" class="sub-label">多米诺</text>
+    </g>
+
+    <line x1="500" y1="180" x2="500" y2="280" stroke="#3a5b73" stroke-width="3"/>
+    <circle cx="500" cy="180" r="16" fill="#c3d1de" stroke="#1f3a4e" stroke-width="2"/>
+    <circle cx="500" cy="180" r="6" fill="#2c4b66"/>
+    <path class="rope" d="M 516,180 L 540,180 L 540,300 L 520,300" stroke="#6b4f2a">
+        <animate attributeName="d" values="M 516,180 L 540,180 L 540,300 L 520,300; M 516,180 L 540,180 L 540,280 L 520,280; M 516,180 L 540,180 L 540,300 L 520,300" dur="2.2s" repeatCount="indefinite" begin="3.8s" calcMode="spline" keySplines="0.4 0 0.6 1;0.4 0 0.6 1"/>
+    </path>
+    <rect id="weight" x="505" y="290" width="30" height="30" rx="4" class="metal">
+        <animate attributeName="y" values="290;270;290" dur="2.2s" repeatCount="indefinite" begin="3.8s" calcMode="spline" keySplines="0.4 0 0.6 1;0.4 0 0.6 1"/>
+    </rect>
+    <rect id="counterweight" x="470" y="280" width="20" height="20" rx="3" fill="#7a8f9e" stroke="#1f3a4e">
+        <animate attributeName="y" values="280;260;280" dur="2.2s" repeatCount="indefinite" begin="3.8s" calcMode="spline" keySplines="0.4 0 0.6 1;0.4 0 0.6 1"/>
+    </rect>
+    <text x="470" y="160" class="label" font-size="14">4</text>
+    <text x="455" y="145" class="sub-label">滑轮</text>
+
+    <g id="hammer">
+        <animateTransform attributeName="transform" type="rotate" values="-20 580 250; 25 580 250; -20 580 250" dur="2.0s" repeatCount="indefinite" begin="4.8s" calcMode="spline" keySplines="0.3 0 0.7 1;0.3 0 0.7 1"/>
+        <circle cx="580" cy="250" r="7" fill="#2c4b66"/>
+        <line x1="580" y1="250" x2="620" y2="200" stroke="#6b4f2a" stroke-width="6" stroke-linecap="round"/>
+        <rect x="610" y="185" width="28" height="18" rx="4" fill="#a3b9cc" stroke="#1f3a4e" stroke-width="1.5"/>
+        <text x="590" y="235" class="label" font-size="14">5</text>
+        <text x="585" y="220" class="sub-label">锤子</text>
+    </g>
+
+    <g transform="translate(680, 180)">
+        <line x1="0" y1="0" x2="0" y2="60" stroke="#3a5b73" stroke-width="3"/>
+        <path d="M -22,0 C -22,-30 22,-30 22,0 L 18,15 L -18,15 Z" fill="#f4c542" stroke="#8f6b1f" stroke-width="2"/>
+        <circle cx="0" cy="-15" r="6" fill="#c9a87c"/>
+        <line id="clapper" x1="0" y1="-10" x2="0" y2="5" stroke="#5a3e1b" stroke-width="2">
+            <animate attributeName="x2" values="0;4;0" dur="0.6s" repeatCount="indefinite" begin="5.6s"/>
+            <animate attributeName="y2" values="5;2;5" dur="0.6s" repeatCount="indefinite" begin="5.6s"/>
+        </line>
+        <text x="-10" y="-35" class="label" font-size="14">6</text>
+        <text x="-25" y="-50" class="sub-label">铃铛</text>
+        <circle cx="0" cy="-20" r="18" fill="#ffb347" opacity="0">
+            <animate attributeName="opacity" values="0;0.8;0" dur="0.8s" repeatCount="indefinite" begin="5.6s"/>
+        </circle>
+    </g>
+
+    <circle cx="330" cy="368" r="8" fill="#ffb347" opacity="0">
+        <animate attributeName="opacity" values="0;0.9;0" dur="1.6s" repeatCount="indefinite" begin="1.0s" keyTimes="0;0.2;0.5"/>
+    </circle>
+    <circle cx="470" cy="370" r="9" fill="#ffb347" opacity="0">
+        <animate attributeName="opacity" values="0;0.9;0" dur="1.8s" repeatCount="indefinite" begin="3.0s" keyTimes="0;0.2;0.5"/>
+    </circle>
+    <circle cx="520" cy="285" r="8" fill="#ffb347" opacity="0">
+        <animate attributeName="opacity" values="0;0.9;0" dur="2.2s" repeatCount="indefinite" begin="3.8s" keyTimes="0;0.2;0.5"/>
+    </circle>
+    <circle cx="625" cy="195" r="8" fill="#ffb347" opacity="0">
+        <animate attributeName="opacity" values="0;0.9;0" dur="2.0s" repeatCount="indefinite" begin="4.8s" keyTimes="0;0.2;0.5"/>
+    </circle>
+
+    <text x="400" y="480" text-anchor="middle" fill="#4a6b82" font-size="11" font-style="italic">⚙️ 六阶因果循环 · 自动复位</text>
+</svg>
+</div>
+</body>
+</html>

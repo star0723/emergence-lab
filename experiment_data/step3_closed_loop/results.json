@@ -1,0 +1,92 @@
+[
+  {
+    "task_id": "V-01",
+    "task_title": "鹈鹕骑自行车",
+    "condition": "B4Loop",
+    "generation_calls": 9,
+    "total_tokens": 18164,
+    "prompt_tokens": 14153,
+    "completion_tokens": 4011,
+    "html_size": 9522,
+    "complete": true,
+    "technical": {
+      "kind": "html_artifact",
+      "available": true,
+      "score": 100.0,
+      "technical_score": 100.0,
+      "quality_score": null,
+      "gate_passed": true,
+      "success": true,
+      "animated": true,
+      "console_errors": [],
+      "features": {
+        "html": 1,
+        "svg": 1,
+        "circle": 12,
+        "ellipse": 3,
+        "path": 11,
+        "line": 20,
+        "polygon": 0,
+        "animate": 6,
+        "animate_transform": 6,
+        "script": 0,
+        "css_keyframes": 0,
+        "css_animation": 0,
+        "css_transition": 0,
+        "image": 0,
+        "external_refs": 0
+      },
+      "animation_mechanism_count": 12,
+      "html_size": 9522,
+      "html_preview": "<html lang=\"zh\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>鹈鹕骑自行车 · 循环动画</title>\n    <style>\n        body {\n            margin: 0;\n            min-height: 100vh;\n            display: flex;\n            align-items: center;\n            justify-content: center;\n            background: linear-gradient(145deg, #f7f3e9 0%, #e8",
+      "reasons": []
+    },
+    "manual_score": 90
+  },
+  {
+    "task_id": "V-04",
+    "task_title": "四冲程发动机",
+    "condition": "B4Loop",
+    "generation_calls": 10,
+    "total_tokens": 38980,
+    "prompt_tokens": 26665,
+    "completion_tokens": 12315,
+    "html_size": 8360,
+    "complete": true,
+    "technical": {
+      "kind": "html_artifact",
+      "available": true,
+      "score": 90.0,
+      "technical_score": 90.0,
+      "quality_score": null,
+      "gate_passed": true,
+      "success": true,
+      "animated": true,
+      "console_errors": [],
+      "features": {
+        "html": 1,
+        "svg": 1,
+        "circle": 7,
+        "ellipse": 0,
+        "path": 2,
+        "line": 9,
+        "polygon": 0,
+        "animate": 6,
+        "animate_transform": 0,
+        "script": 1,
+        "css_keyframes": 0,
+        "css_animation": 0,
+        "css_transition": 0,
+        "image": 0,
+        "external_refs": 0
+      },
+      "animation_mechanism_count": 7,
+      "html_size": 8360,
+      "html_preview": "<html lang=\"zh-CN\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n<title>四冲程发动机 · 2D循环动画</title>\n<style>\n*{margin:0;padding:0;box-sizing:border-box}\nbody{background:#0b1a2f;min-height:100vh;display:flex;justify-content:center;align-items:center;font-family:'Segoe UI',Roboto,system-ui,sans-serif}\n.engine-card{background:#162b3c;border-radius:28",
+      "reasons": [
+        "路径/椭圆元素过少，鹈鹕或自行车结构可能不完整"
+      ]
+    },
+    "manual_score": 91
+  }
+]

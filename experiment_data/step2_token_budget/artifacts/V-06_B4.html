@@ -1,0 +1,274 @@
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TCP 三次握手 · 丢包重传</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background: #f5f7fb; display: flex; justify-content: center; align-items: center; min-height: 100vh; font-family: 'Segoe UI', Roboto, system-ui, sans-serif; }
+        .card { background: white; border-radius: 24px; padding: 20px 20px 30px; box-shadow: 0 12px 30px rgba(0,0,0,0.12); max-width: 800px; width: 100%; }
+        .title { text-align: center; font-weight: 600; font-size: 1.6rem; color: #1e2b3c; margin-bottom: 12px; letter-spacing: 0.5px; }
+        .stage-badge { display: flex; justify-content: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+        .badge { background: #eef2f6; padding: 6px 16px; border-radius: 40px; font-size: 0.85rem; color: #2c3e50; font-weight: 500; border: 1px solid #d0d9e2; }
+        .badge.active { background: #1e4f8a; color: white; border-color: #1e4f8a; box-shadow: 0 4px 8px rgba(0,60,130,0.2); }
+        .svg-container { background: #ffffff; border-radius: 20px; padding: 8px 0; }
+        svg { display: block; width: 100%; height: auto; }
+        .legend { display: flex; justify-content: center; gap: 28px; margin-top: 12px; font-size: 0.85rem; color: #2c3e50; flex-wrap: wrap; }
+        .legend span { display: inline-flex; align-items: center; gap: 6px; }
+        .dot { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
+        .dot-syn { background: #e67e22; }
+        .dot-synack { background: #2e86c1; }
+        .dot-ack { background: #27ae60; }
+        .dot-lost { background: #c0392b; }
+        .footer-note { text-align: center; margin-top: 16px; font-size: 0.8rem; color: #7f8c8d; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <div class="title">🔄 TCP 握手 · 丢包重传</div>
+    <div class="stage-badge" id="stageBadge">
+        <span class="badge" id="badgeHandshake">1 握手</span>
+        <span class="badge" id="badgeLost">2 丢包</span>
+        <span class="badge" id="badgeRetransmit">3 重传</span>
+        <span class="badge" id="badgeEstablished">ESTABLISHED</span>
+    </div>
+    <div class="svg-container">
+        <svg viewBox="0 0 760 300" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="20" width="160" height="240" rx="12" fill="#f0f4fa" stroke="#b0c4de" stroke-width="1.5" />
+            <rect x="590" y="20" width="160" height="240" rx="12" fill="#f0f4fa" stroke="#b0c4de" stroke-width="1.5" />
+            <rect x="180" y="20" width="400" height="240" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="6 4" />
+            <text x="90" y="50" text-anchor="middle" font-size="14" font-weight="bold" fill="#1e3a5f">客户端</text>
+            <text x="670" y="50" text-anchor="middle" font-size="14" font-weight="bold" fill="#1e3a5f">服务端</text>
+            <text x="380" y="50" text-anchor="middle" font-size="13" fill="#4a5a6a" font-weight="500">网络链路 (模拟丢包)</text>
+
+            <line x1="170" y1="100" x2="590" y2="100" stroke="#a0b8d0" stroke-width="2" stroke-dasharray="5 5" />
+            <line x1="170" y1="160" x2="590" y2="160" stroke="#a0b8d0" stroke-width="2" stroke-dasharray="5 5" />
+            <line x1="170" y1="220" x2="590" y2="220" stroke="#a0b8d0" stroke-width="2" stroke-dasharray="5 5" />
+
+            <rect x="40" y="80" width="80" height="40" rx="8" fill="#d9e6f2" stroke="#2c5f8a" stroke-width="1.5" />
+            <text x="80" y="105" text-anchor="middle" font-size="12" fill="#1e3a5f">Client</text>
+            <rect x="620" y="80" width="80" height="40" rx="8" fill="#d9e6f2" stroke="#2c5f8a" stroke-width="1.5" />
+            <text x="660" y="105" text-anchor="middle" font-size="12" fill="#1e3a5f">Server</text>
+
+            <!-- SYN 包 (正常) -->
+            <g id="packetSYN">
+                <rect x="-30" y="85" width="36" height="24" rx="6" fill="#e67e22" stroke="#b85e0a" stroke-width="1.2" />
+                <text x="-12" y="101" text-anchor="middle" font-size="10" fill="white" font-weight="bold">SYN</text>
+                <text x="-12" y="116" text-anchor="middle" font-size="8" fill="#b85e0a">seq=100</text>
+            </g>
+
+            <!-- SYN-ACK 包 -->
+            <g id="packetSYNACK">
+                <rect x="730" y="145" width="46" height="24" rx="6" fill="#2e86c1" stroke="#1a5276" stroke-width="1.2" />
+                <text x="753" y="161" text-anchor="middle" font-size="9" fill="white" font-weight="bold">SYN-ACK</text>
+                <text x="753" y="176" text-anchor="middle" font-size="8" fill="#1a5276">seq=300</text>
+            </g>
+
+            <!-- ACK 包 -->
+            <g id="packetACK">
+                <rect x="-30" y="205" width="36" height="24" rx="6" fill="#27ae60" stroke="#1e8449" stroke-width="1.2" />
+                <text x="-12" y="221" text-anchor="middle" font-size="10" fill="white" font-weight="bold">ACK</text>
+                <text x="-12" y="236" text-anchor="middle" font-size="8" fill="#1e8449">seq=101</text>
+            </g>
+
+            <!-- 重传的 SYN 包 (红色) -->
+            <g id="packetSYNRetransmit" style="display: none;">
+                <rect x="-30" y="85" width="36" height="24" rx="6" fill="#c0392b" stroke="#922b21" stroke-width="1.5" />
+                <text x="-12" y="101" text-anchor="middle" font-size="10" fill="white" font-weight="bold">SYN</text>
+                <text x="-12" y="116" text-anchor="middle" font-size="8" fill="#922b21">retransmit</text>
+            </g>
+
+            <!-- 超时圆环 -->
+            <circle id="timeoutCircle" cx="380" cy="100" r="18" fill="none" stroke="#c0392b" stroke-width="2" stroke-dasharray="4 3" opacity="0" />
+            <text id="timeoutText" x="380" y="105" text-anchor="middle" font-size="9" fill="#c0392b" opacity="0">超时</text>
+
+            <!-- ESTABLISHED 状态 -->
+            <g id="establishedGroup" opacity="0">
+                <rect x="300" y="260" width="160" height="30" rx="20" fill="#1e8449" opacity="0.9" />
+                <text x="380" y="280" text-anchor="middle" font-size="14" fill="white" font-weight="bold">ESTABLISHED</text>
+            </g>
+
+            <!-- 丢包标记 -->
+            <circle id="lostMarker" cx="380" cy="100" r="14" fill="#c0392b" opacity="0" />
+            <text id="lostText" x="380" y="104" text-anchor="middle" font-size="10" fill="white" opacity="0" font-weight="bold">丢包</text>
+        </svg>
+    </div>
+
+    <div class="legend">
+        <span><span class="dot dot-syn"></span> SYN</span>
+        <span><span class="dot dot-synack"></span> SYN-ACK</span>
+        <span><span class="dot dot-ack"></span> ACK</span>
+        <span><span class="dot dot-lost"></span> 丢包/重传</span>
+    </div>
+    <div class="footer-note">动画循环: 握手 → 丢包(SYN丢失) → 超时重传 → ESTABLISHED</div>
+</div>
+
+<script>
+    (function() {
+        const SYN = document.getElementById('packetSYN');
+        const SYNACK = document.getElementById('packetSYNACK');
+        const ACK = document.getElementById('packetACK');
+        const SYNRetrans = document.getElementById('packetSYNRetransmit');
+        const timeoutCircle = document.getElementById('timeoutCircle');
+        const timeoutText = document.getElementById('timeoutText');
+        const lostMarker = document.getElementById('lostMarker');
+        const lostText = document.getElementById('lostText');
+        const establishedGroup = document.getElementById('establishedGroup');
+        const badges = {
+            handshake: document.getElementById('badgeHandshake'),
+            lost: document.getElementById('badgeLost'),
+            retransmit: document.getElementById('badgeRetransmit'),
+            established: document.getElementById('badgeEstablished')
+        };
+
+        function setPos(el, x, y) {
+            el.setAttribute('transform', `translate(${x}, ${y})`);
+        }
+
+        function setBadge(active) {
+            Object.keys(badges).forEach(k => badges[k].classList.remove('active'));
+            if (active === 'handshake') badges.handshake.classList.add('active');
+            else if (active === 'lost') badges.lost.classList.add('active');
+            else if (active === 'retransmit') badges.retransmit.classList.add('active');
+            else if (active === 'established') badges.established.classList.add('active');
+        }
+
+        function resetAll() {
+            SYNRetrans.style.display = 'none';
+            SYN.style.display = 'block';
+            SYNACK.style.display = 'block';
+            ACK.style.display = 'block';
+            timeoutCircle.setAttribute('opacity', '0');
+            timeoutText.setAttribute('opacity', '0');
+            lostMarker.setAttribute('opacity', '0');
+            lostText.setAttribute('opacity', '0');
+            establishedGroup.setAttribute('opacity', '0');
+            setPos(SYN, -30, 85);
+            setPos(SYNACK, 730, 145);
+            setPos(ACK, -30, 205);
+            setPos(SYNRetrans, -30, 85);
+            setBadge('handshake');
+        }
+
+        const STEP = 600;
+        let phase = 0;
+        let cyclePause = false;
+
+        function moveElement(elem, fromX, fromY, toX, toY, duration, callback) {
+            const start = performance.now();
+            const dx = toX - fromX;
+            const dy = toY - fromY;
+            function frame(now) {
+                const t = Math.min(1, (now - start) / duration);
+                const x = fromX + dx * t;
+                const y = fromY + dy * t;
+                setPos(elem, x, y);
+                if (t < 1) requestAnimationFrame(frame);
+                else if (callback) callback();
+            }
+            requestAnimationFrame(frame);
+        }
+
+        // 闪烁辅助：连续闪烁times次（亮-灭），结束后回调
+        function flash(element, times, interval, callback) {
+            let count = 0;
+            function toggle() {
+                if (count >= times * 2) { 
+                    element.setAttribute('opacity', '0');
+                    if (callback) callback();
+                    return; 
+                }
+                const op = element.getAttribute('opacity') === '0' ? '0.9' : '0';
+                element.setAttribute('opacity', op);
+                count++;
+                setTimeout(toggle, interval);
+            }
+            toggle();
+        }
+
+        function runPhase() {
+            if (cyclePause) return;
+            switch (phase) {
+                case 0: {
+                    setBadge('handshake');
+                    moveElement(SYN, -30, 85, 560, 85, STEP, () => {
+                        phase = 1;
+                        runPhase();
+                    });
+                    break;
+                }
+                case 1: {
+                    SYN.style.display = 'none';
+                    moveElement(SYNACK, 730, 145, 190, 145, STEP, () => {
+                        phase = 2;
+                        runPhase();
+                    });
+                    break;
+                }
+                case 2: {
+                    SYNACK.style.display = 'none';
+                    moveElement(ACK, -30, 205, 560, 205, STEP, () => {
+                        phase = 3;
+                        runPhase();
+                    });
+                    break;
+                }
+                case 3: {
+                    // 丢包阶段：SYN重新出现，移动到链路中间，变红淡出，显示超时，然后重传
+                    ACK.style.display = 'none'; // ACK已到达，隐藏
+                    setBadge('lost');
+                    SYN.style.display = 'block';
+                    setPos(SYN, -30, 85);
+                    // 先移动到中间
+                    moveElement(SYN, -30, 85, 380, 85, STEP, () => {
+                        // 到达中间：将SYN变为红色（直接修改颜色），然后闪烁消失
+                        SYN.querySelector('rect').setAttribute('fill', '#c0392b');
+                        SYN.querySelector('rect').setAttribute('stroke', '#922b21');
+                        SYN.querySelector('text').setAttribute('fill', 'white');
+                        // 显示丢包标记闪烁2次
+                        lostMarker.setAttribute('opacity', '0.9');
+                        lostText.setAttribute('opacity', '1');
+                        flash(lostMarker, 2, 200, () => {
+                            lostMarker.setAttribute('opacity', '0');
+                            lostText.setAttribute('opacity', '0');
+                            // 显示超时圆环
+                            timeoutCircle.setAttribute('opacity', '0.9');
+                            timeoutText.setAttribute('opacity', '1');
+                            // 超时1秒后触发重传
+                            setTimeout(() => {
+                                timeoutCircle.setAttribute('opacity', '0');
+                                timeoutText.setAttribute('opacity', '0');
+                                // 隐藏原SYN（已变红），显示重传SYN（红色）
+                                SYN.style.display = 'none';
+                                SYNRetrans.style.display = 'block';
+                                setPos(SYNRetrans, -30, 85);
+                                setBadge('retransmit');
+                                // 重传SYN移动到服务端
+                                moveElement(SYNRetrans, -30, 85, 560, 85, STEP, () => {
+                                    // 重传成功，隐藏重传SYN，显示ESTABLISHED
+                                    SYNRetrans.style.display = 'none';
+                                    establishedGroup.setAttribute('opacity', '1');
+                                    setBadge('established');
+                                    // 等待2秒后循环
+                                    setTimeout(() => {
+                                        establishedGroup.setAttribute('opacity', '0');
+                                        resetAll();
+                                        phase = 0;
+                                        runPhase();
+                                    }, 2000);
+                                });
+                            }, 1000);
+                        });
+                    });
+                    break;
+                }
+            }
+        }
+
+        // 启动循环
+        resetAll();
+        runPhase();
+    })();
+</script>
+</body>
+</html>

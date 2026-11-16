@@ -1,0 +1,289 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TCP 三次握手 + 丢包重传 (内联SVG动画)</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #0d1b2a; display: flex; justify-content: center; align-items: center; min-height: 100vh; font-family: 'Segoe UI', system-ui, monospace; }
+        .card { background: #1b263b; border-radius: 24px; padding: 18px 22px; box-shadow: 0 20px 40px rgba(0,0,0,0.6); }
+        svg { display: block; width: 860px; max-width: 100%; height: auto; }
+        .label { fill: #e0e1dd; font-size: 13px; font-weight: 500; letter-spacing: 0.3px; }
+        .sub { fill: #9bb8d3; font-size: 11px; }
+        .packet-text { fill: #ffffff; font-weight: bold; font-size: 12px; text-anchor: middle; dominant-baseline: middle; }
+        .state-text { fill: #7ee081; font-weight: 600; font-size: 14px; }
+        .lost-tag { fill: #ffb4a2; font-size: 11px; font-style: italic; }
+        .line-net { stroke: #415a77; stroke-width: 2; stroke-dasharray: 6 4; }
+        .node-box { fill: #0d1b2a; stroke: #778da9; stroke-width: 2; rx: 12; }
+        .btn { fill: #e0e1dd; font-size: 12px; cursor: pointer; user-select: none; }
+        .btn-bg { fill: #415a77; rx: 14; }
+        .btn-bg:hover { fill: #5e7a99; }
+        .timer-bg { fill: #1b263b; stroke: #e0e1dd; stroke-width: 1; rx: 12; }
+        .timer-text { fill: #ffd166; font-size: 12px; font-weight: bold; text-anchor: middle; }
+        .burst-group { opacity: 0; }
+        .retransmit-label { fill: #ffd166; font-size: 11px; font-weight: bold; }
+    </style>
+</head>
+<body>
+<div class="card">
+<svg viewBox="0 0 860 340" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+        <g id="packet-syn">
+            <rect x="-34" y="-14" width="68" height="28" rx="6" fill="#e63946" stroke="#ffd6ba" stroke-width="1.2"/>
+            <text class="packet-text" x="0" y="0">SYN(1)</text>
+        </g>
+        <g id="packet-synack">
+            <rect x="-40" y="-14" width="80" height="28" rx="6" fill="#f4a261" stroke="#ffe8d6" stroke-width="1.2"/>
+            <text class="packet-text" x="0" y="0">SYN-ACK(2)</text>
+        </g>
+        <g id="packet-ack">
+            <rect x="-30" y="-14" width="60" height="28" rx="6" fill="#2a9d8f" stroke="#a8dadc" stroke-width="1.2"/>
+            <text class="packet-text" x="0" y="0">ACK(3)</text>
+        </g>
+        <g id="lost-burst">
+            <circle cx="0" cy="0" r="8" fill="none" stroke="#ffb4a2" stroke-width="2" opacity="0.8"/>
+            <path d="M-4,-4 L4,4 M4,-4 L-4,4" stroke="#ffb4a2" stroke-width="2"/>
+        </g>
+    </defs>
+
+    <!-- 背景区域 -->
+    <rect x="20" y="40" width="180" height="260" fill="#1b263b" stroke="#415a77" stroke-width="1.5" rx="14" opacity="0.5"/>
+    <text x="110" y="70" class="label" text-anchor="middle" fill="#f0f4f8">客户端</text>
+    <rect x="660" y="40" width="180" height="260" fill="#1b263b" stroke="#415a77" stroke-width="1.5" rx="14" opacity="0.5"/>
+    <text x="750" y="70" class="label" text-anchor="middle" fill="#f0f4f8">服务端</text>
+    <rect x="220" y="40" width="420" height="260" fill="#0d1b2a" stroke="#415a77" stroke-width="1" rx="10" opacity="0.3"/>
+    <text x="430" y="70" class="label" text-anchor="middle" fill="#b8c7d9">网络链路 (丢包/重传)</text>
+
+    <!-- 通道线 -->
+    <line x1="200" y1="130" x2="660" y2="130" class="line-net"/>
+    <line x1="660" y1="180" x2="200" y2="180" class="line-net"/>
+    <line x1="200" y1="230" x2="660" y2="230" class="line-net"/>
+
+    <!-- 节点 -->
+    <rect x="50" y="110" width="100" height="40" rx="10" class="node-box"/>
+    <text x="100" y="135" class="label" text-anchor="middle" fill="#e0e1dd">CLIENT</text>
+    <rect x="690" y="160" width="100" height="40" rx="10" class="node-box"/>
+    <text x="740" y="185" class="label" text-anchor="middle" fill="#e0e1dd">SERVER</text>
+
+    <!-- 状态显示 ESTABLISHED (默认隐藏) -->
+    <g id="established-badge" opacity="0">
+        <rect x="330" y="280" width="180" height="34" rx="18" fill="#1b4332" stroke="#52b788" stroke-width="2"/>
+        <text x="420" y="302" class="state-text" text-anchor="middle" fill="#95d5b2">ESTABLISHED</text>
+    </g>
+
+    <!-- 丢包标记 (爆炸效果) -->
+    <g id="lost-marker" class="burst-group">
+        <use href="#lost-burst" x="430" y="130"/>
+        <text x="430" y="150" class="lost-tag" text-anchor="middle">LOST</text>
+    </g>
+
+    <!-- 重传标记 -->
+    <g id="retransmit-marker" opacity="0">
+        <text x="430" y="100" class="retransmit-label" text-anchor="middle">RETRANSMIT</text>
+    </g>
+
+    <!-- RTO 计时器 (超时等待) -->
+    <g id="rto-timer" opacity="0">
+        <rect x="380" y="105" width="100" height="28" rx="14" class="timer-bg"/>
+        <text x="430" y="123" class="timer-text">RTO 1.5s</text>
+    </g>
+
+    <!-- 动画层: 使用JavaScript控制时序 -->
+
+    <!-- 正常 SYN 包 (客户端->服务端) -->
+    <g id="syn-packet">
+        <use href="#packet-syn"/>
+        <animateMotion dur="2s" repeatCount="indefinite" begin="0s" keyPoints="0;1" keyTimes="0;1" calcMode="linear" path="M200,130 L660,130"/>
+    </g>
+
+    <!-- SYN-ACK 包 (服务端->客户端) -->
+    <g id="synack-packet">
+        <use href="#packet-synack"/>
+        <animateMotion dur="2s" repeatCount="indefinite" begin="2s" keyPoints="0;1" keyTimes="0;1" calcMode="linear" path="M660,180 L200,180"/>
+    </g>
+
+    <!-- ACK 包 (客户端->服务端) -->
+    <g id="ack-packet">
+        <use href="#packet-ack"/>
+        <animateMotion dur="2s" repeatCount="indefinite" begin="4s" keyPoints="0;1" keyTimes="0;1" calcMode="linear" path="M200,230 L660,230"/>
+    </g>
+
+    <!-- 丢失的 SYN 包 (模拟第一次SYN丢失, 走到中间消失) -->
+    <g id="lost-syn-packet">
+        <use href="#packet-syn"/>
+        <animateMotion dur="2s" repeatCount="indefinite" begin="6s" keyPoints="0;0.5;0.5;0.5" keyTimes="0;0.25;0.75;1" calcMode="linear" path="M200,130 L430,130 L430,130 L430,130"/>
+    </g>
+
+    <!-- 重传的 SYN 包 (第二次SYN, 完整到达) -->
+    <g id="retransmit-syn-packet">
+        <use href="#packet-syn"/>
+        <animateMotion dur="2s" repeatCount="indefinite" begin="7.5s" keyPoints="0;0;0;1" keyTimes="0;0.25;0.5;1" calcMode="linear" path="M200,130 L200,130 L200,130 L660,130"/>
+    </g>
+
+    <!-- 重传后的 SYN-ACK 包 (服务端->客户端) -->
+    <g id="retransmit-synack-packet">
+        <use href="#packet-synack"/>
+        <animateMotion dur="2s" repeatCount="indefinite" begin="9.5s" keyPoints="0;1" keyTimes="0;1" calcMode="linear" path="M660,180 L200,180"/>
+    </g>
+
+    <!-- 重传后的 ACK 包 (客户端->服务端) -->
+    <g id="retransmit-ack-packet">
+        <use href="#packet-ack"/>
+        <animateMotion dur="2s" repeatCount="indefinite" begin="11.5s" keyPoints="0;1" keyTimes="0;1" calcMode="linear" path="M200,230 L660,230"/>
+    </g>
+
+    <!-- 控制脚本 -->
+    <script type="text/javascript"><![CDATA[
+        (function() {
+            const syn = document.getElementById('syn-packet');
+            const synack = document.getElementById('synack-packet');
+            const ack = document.getElementById('ack-packet');
+            const lostSyn = document.getElementById('lost-syn-packet');
+            const retransmitSyn = document.getElementById('retransmit-syn-packet');
+            const retransmitSynack = document.getElementById('retransmit-synack-packet');
+            const retransmitAck = document.getElementById('retransmit-ack-packet');
+            const established = document.getElementById('established-badge');
+            const lostMarker = document.getElementById('lost-marker');
+            const retransmitMarker = document.getElementById('retransmit-marker');
+            const rtoTimer = document.getElementById('rto-timer');
+
+            // 初始状态
+            syn.style.display = 'block';
+            synack.style.display = 'none';
+            ack.style.display = 'none';
+            lostSyn.style.display = 'none';
+            retransmitSyn.style.display = 'none';
+            retransmitSynack.style.display = 'none';
+            retransmitAck.style.display = 'none';
+            established.style.opacity = '0';
+            lostMarker.style.opacity = '0';
+            retransmitMarker.style.opacity = '0';
+            rtoTimer.style.opacity = '0';
+
+            // 动画周期: 0-2s SYN, 2-4s SYN-ACK, 4-6s ACK, 6-8s 丢包+重传, 8-10s ESTABLISHED
+            const cycleLength = 14;
+
+            function updateCycle() {
+                const time = (performance.now() / 1000) % cycleLength;
+
+                // 阶段1: 0-2s 正常SYN
+                if (time < 2) {
+                    syn.style.display = 'block';
+                    synack.style.display = 'none';
+                    ack.style.display = 'none';
+                    lostSyn.style.display = 'none';
+                    retransmitSyn.style.display = 'none';
+                    retransmitSynack.style.display = 'none';
+                    retransmitAck.style.display = 'none';
+                    lostMarker.style.opacity = '0';
+                    retransmitMarker.style.opacity = '0';
+                    established.style.opacity = '0';
+                    rtoTimer.style.opacity = '0';
+                }
+                // 阶段2: 2-4s SYN-ACK
+                else if (time < 4) {
+                    syn.style.display = 'none';
+                    synack.style.display = 'block';
+                    ack.style.display = 'none';
+                    lostSyn.style.display = 'none';
+                    retransmitSyn.style.display = 'none';
+                    retransmitSynack.style.display = 'none';
+                    retransmitAck.style.display = 'none';
+                    lostMarker.style.opacity = '0';
+                    retransmitMarker.style.opacity = '0';
+                    established.style.opacity = '0';
+                    rtoTimer.style.opacity = '0';
+                }
+                // 阶段3: 4-6s ACK
+                else if (time < 6) {
+                    syn.style.display = 'none';
+                    synack.style.display = 'none';
+                    ack.style.display = 'block';
+                    lostSyn.style.display = 'none';
+                    retransmitSyn.style.display = 'none';
+                    retransmitSynack.style.display = 'none';
+                    retransmitAck.style.display = 'none';
+                    lostMarker.style.opacity = '0';
+                    retransmitMarker.style.opacity = '0';
+                    established.style.opacity = '0';
+                    rtoTimer.style.opacity = '0';
+                }
+                // 阶段4: 6-8s 丢包+重传
+                else if (time < 8) {
+                    syn.style.display = 'none';
+                    synack.style.display = 'none';
+                    ack.style.display = 'none';
+                    retransmitSynack.style.display = 'none';
+                    retransmitAck.style.display = 'none';
+                    established.style.opacity = '0';
+
+                    // 6-7s: 丢失的SYN在途中消失, 显示LOST标记和RTO计时器
+                    if (time < 7) {
+                        lostSyn.style.display = 'block';
+                        retransmitSyn.style.display = 'none';
+                        lostMarker.style.opacity = '1';
+                        retransmitMarker.style.opacity = '0';
+                        rtoTimer.style.opacity = '1';
+                    }
+                    // 7-8s: 重传SYN (RTO计时器消失)
+                    else {
+                        lostSyn.style.display = 'none';
+                        retransmitSyn.style.display = 'block';
+                        lostMarker.style.opacity = '0';
+                        retransmitMarker.style.opacity = '1';
+                        rtoTimer.style.opacity = '0';
+                    }
+                }
+                // 阶段5: 8-10s 重传后的SYN-ACK
+                else if (time < 10) {
+                    syn.style.display = 'none';
+                    synack.style.display = 'none';
+                    ack.style.display = 'none';
+                    lostSyn.style.display = 'none';
+                    retransmitSyn.style.display = 'none';
+                    retransmitSynack.style.display = 'block';
+                    retransmitAck.style.display = 'none';
+                    lostMarker.style.opacity = '0';
+                    retransmitMarker.style.opacity = '0';
+                    established.style.opacity = '0';
+                    rtoTimer.style.opacity = '0';
+                }
+                // 阶段6: 10-12s 重传后的ACK
+                else if (time < 12) {
+                    syn.style.display = 'none';
+                    synack.style.display = 'none';
+                    ack.style.display = 'none';
+                    lostSyn.style.display = 'none';
+                    retransmitSyn.style.display = 'none';
+                    retransmitSynack.style.display = 'none';
+                    retransmitAck.style.display = 'block';
+                    lostMarker.style.opacity = '0';
+                    retransmitMarker.style.opacity = '0';
+                    established.style.opacity = '0';
+                    rtoTimer.style.opacity = '0';
+                }
+                // 阶段7: 12-14s ESTABLISHED
+                else {
+                    syn.style.display = 'none';
+                    synack.style.display = 'none';
+                    ack.style.display = 'none';
+                    lostSyn.style.display = 'none';
+                    retransmitSyn.style.display = 'none';
+                    retransmitSynack.style.display = 'none';
+                    retransmitAck.style.display = 'none';
+                    lostMarker.style.opacity = '0';
+                    retransmitMarker.style.opacity = '0';
+                    established.style.opacity = '1';
+                    rtoTimer.style.opacity = '0';
+                }
+            }
+
+            // 每100ms更新一次状态
+            setInterval(updateCycle, 100);
+            updateCycle();
+        })();
+    ]]></script>
+</svg>
+</div>
+</body>
+</html>

@@ -1,0 +1,274 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TCP 握手 · 丢包重传 循环动画</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background: #f5f7fb; display: flex; justify-content: center; align-items: center; min-height: 100vh; font-family: system-ui, 'Segoe UI', Roboto, sans-serif; }
+        .card { background: white; border-radius: 28px; box-shadow: 0 12px 30px rgba(0,0,0,0.12); padding: 20px 24px 28px; width: fit-content; }
+        h2 { font-weight: 500; font-size: 1.2rem; color: #1e293b; margin: 0 0 6px 12px; letter-spacing: 0.5px; }
+        .sub { font-size: 0.8rem; color: #64748b; margin-left: 14px; margin-bottom: 12px; }
+        svg { display: block; margin: 0 auto; }
+        .legend { display: flex; gap: 24px; justify-content: center; margin-top: 10px; font-size: 0.8rem; color: #334155; }
+        .legend span { display: inline-flex; align-items: center; gap: 6px; }
+        .dot { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
+        .status-badge { background: #e2e8f0; padding: 4px 12px; border-radius: 40px; font-size: 0.8rem; font-weight: 500; }
+        .status-badge.established { background: #dcfce7; color: #166534; }
+        .status-badge.loss { background: #fee2e2; color: #991b1b; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h2>🔁 TCP 三次握手 · 丢包与重传</h2>
+    <div class="sub">循环动画 · 每轮自动丢包一次 (SYN丢失)</div>
+    <svg width="760" height="360" viewBox="0 0 760 360" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+            <marker id="arrowC" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                <path d="M0,0 L8,4 L0,8 Z" fill="#2563eb"/>
+            </marker>
+            <marker id="arrowS" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                <path d="M0,0 L8,4 L0,8 Z" fill="#dc2626"/>
+            </marker>
+            <marker id="arrowAck" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                <path d="M0,0 L8,4 L0,8 Z" fill="#16a34a"/>
+            </marker>
+            <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="3" result="blur"/>
+                <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+        </defs>
+
+        <!-- 背景区域：客户端 / 网络 / 服务端 -->
+        <rect x="20" y="40" width="180" height="280" rx="14" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1.5"/>
+        <text x="110" y="70" text-anchor="middle" font-size="14" font-weight="600" fill="#1e40af">客户端</text>
+        <rect x="290" y="40" width="180" height="280" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4 2"/>
+        <text x="380" y="70" text-anchor="middle" font-size="13" font-weight="500" fill="#475569">网络链路</text>
+        <rect x="560" y="40" width="180" height="280" rx="14" fill="#f0fdf4" stroke="#bbf7d0" stroke-width="1.5"/>
+        <text x="650" y="70" text-anchor="middle" font-size="14" font-weight="600" fill="#166534">服务端</text>
+
+        <!-- 客户端状态机 (左侧) -->
+        <g font-family="monospace" font-size="11" fill="#1e293b">
+            <text x="40" y="110" font-weight="bold" fill="#334155">状态:</text>
+            <rect x="40" y="120" width="130" height="26" rx="6" fill="#fff" stroke="#94a3b8"/>
+            <text id="clientState" x="105" y="138" text-anchor="middle" font-weight="600" fill="#0f172a">CLOSED</text>
+            <text x="40" y="170" font-size="10" fill="#64748b">↓ 发送 SYN</text>
+            <text x="40" y="200" font-size="10" fill="#64748b">↑ 接收 SYN-ACK</text>
+            <text x="40" y="230" font-size="10" fill="#64748b">↓ 发送 ACK</text>
+        </g>
+
+        <!-- 服务端状态机 (右侧) -->
+        <g font-family="monospace" font-size="11" fill="#1e293b">
+            <text x="580" y="110" font-weight="bold" fill="#334155">状态:</text>
+            <rect x="580" y="120" width="130" height="26" rx="6" fill="#fff" stroke="#94a3b8"/>
+            <text id="serverState" x="645" y="138" text-anchor="middle" font-weight="600" fill="#0f172a">LISTEN</text>
+            <text x="580" y="170" font-size="10" fill="#64748b">↑ 接收 SYN</text>
+            <text x="580" y="200" font-size="10" fill="#64748b">↓ 发送 SYN-ACK</text>
+            <text x="580" y="230" font-size="10" fill="#64748b">↑ 接收 ACK</text>
+        </g>
+
+        <!-- 链路背景线 (虚线) -->
+        <line x1="200" y1="180" x2="290" y2="180" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6 4"/>
+        <line x1="470" y1="180" x2="560" y2="180" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6 4"/>
+
+        <!-- ========== 数据包元素 (全部复用) ========== -->
+        <!-- SYN 包 (客户端→服务端) -->
+        <g id="synPacket" opacity="0">
+            <rect x="-30" y="-12" width="60" height="24" rx="12" fill="#2563eb" filter="url(#glow)"/>
+            <text x="0" y="4" text-anchor="middle" font-size="10" font-weight="bold" fill="white">SYN</text>
+            <text x="0" y="18" text-anchor="middle" font-size="8" fill="#1e3a8a" font-weight="bold">seq=100</text>
+        </g>
+
+        <!-- SYN-ACK 包 (服务端→客户端) -->
+        <g id="synAckPacket" opacity="0">
+            <rect x="-40" y="-12" width="80" height="24" rx="12" fill="#dc2626" filter="url(#glow)"/>
+            <text x="0" y="4" text-anchor="middle" font-size="10" font-weight="bold" fill="white">SYN-ACK</text>
+            <text x="0" y="18" text-anchor="middle" font-size="8" fill="#7f1d1d" font-weight="bold">seq=300 · ack=101</text>
+        </g>
+
+        <!-- ACK 包 (客户端→服务端) -->
+        <g id="ackPacket" opacity="0">
+            <rect x="-25" y="-12" width="50" height="24" rx="12" fill="#16a34a" filter="url(#glow)"/>
+            <text x="0" y="4" text-anchor="middle" font-size="10" font-weight="bold" fill="white">ACK</text>
+            <text x="0" y="18" text-anchor="middle" font-size="8" fill="#14532d" font-weight="bold">ack=301</text>
+        </g>
+
+        <!-- 丢包警示 (闪烁) -->
+        <g id="lossWarning" opacity="0">
+            <rect x="300" y="210" width="160" height="28" rx="8" fill="#fee2e2" stroke="#ef4444" stroke-width="1.5"/>
+            <text x="380" y="229" text-anchor="middle" font-size="11" font-weight="bold" fill="#b91c1c">⚠️ 丢包 · 超时重传</text>
+        </g>
+
+        <!-- 连接建立标志 -->
+        <g id="establishedBadge" opacity="0">
+            <rect x="300" y="260" width="160" height="32" rx="16" fill="#dcfce7" stroke="#22c55e" stroke-width="2"/>
+            <text x="380" y="281" text-anchor="middle" font-size="13" font-weight="800" fill="#166534">ESTABLISHED</text>
+        </g>
+
+        <!-- 时间轴指示 (RTT / RTO) -->
+        <text id="rttLabel" x="380" y="310" text-anchor="middle" font-size="10" fill="#64748b" opacity="0">⏱️ RTT ~ 2.4s</text>
+        <text id="rtoLabel" x="380" y="330" text-anchor="middle" font-size="10" fill="#b45309" opacity="0">⏳ RTO 超时 2.0s</text>
+
+        <!-- 动画路径 (不可见) -->
+        <path id="pathCtoS" d="M200,180 L290,180" fill="none" stroke="none"/>
+        <path id="pathStoC" d="M470,180 L560,180" fill="none" stroke="none"/>
+        <path id="pathCtoS2" d="M200,180 L290,180" fill="none" stroke="none"/>
+    </svg>
+
+    <!-- 图例 -->
+    <div class="legend">
+        <span><span class="dot" style="background:#2563eb;"></span> SYN</span>
+        <span><span class="dot" style="background:#dc2626;"></span> SYN-ACK</span>
+        <span><span class="dot" style="background:#16a34a;"></span> ACK</span>
+        <span><span class="dot" style="background:#f59e0b;"></span> 丢包/重传</span>
+    </div>
+    <div style="display: flex; justify-content: center; gap: 12px; margin-top: 8px;">
+        <span id="phaseIndicator" class="status-badge">▶ 握手阶段</span>
+    </div>
+</div>
+
+<script>
+(function() {
+    const syn = document.getElementById('synPacket');
+    const synAck = document.getElementById('synAckPacket');
+    const ack = document.getElementById('ackPacket');
+    const lossWarn = document.getElementById('lossWarning');
+    const estBadge = document.getElementById('establishedBadge');
+    const clientState = document.getElementById('clientState');
+    const serverState = document.getElementById('serverState');
+    const rttLabel = document.getElementById('rttLabel');
+    const rtoLabel = document.getElementById('rtoLabel');
+    const phaseInd = document.getElementById('phaseIndicator');
+
+    let cycle = 0;
+    let lostPacket = true;
+
+    function resetAll() {
+        syn.setAttribute('opacity', '0');
+        synAck.setAttribute('opacity', '0');
+        ack.setAttribute('opacity', '0');
+        lossWarn.setAttribute('opacity', '0');
+        estBadge.setAttribute('opacity', '0');
+        rttLabel.setAttribute('opacity', '0');
+        rtoLabel.setAttribute('opacity', '0');
+        clientState.textContent = 'CLOSED';
+        serverState.textContent = 'LISTEN';
+        phaseInd.textContent = '▶ 握手阶段';
+        phaseInd.className = 'status-badge';
+        syn.removeAttribute('transform');
+        synAck.removeAttribute('transform');
+        ack.removeAttribute('transform');
+    }
+
+    function startAnimation() {
+        resetAll();
+        cycle++;
+        lostPacket = (cycle % 2 === 0); // 每轮交替丢包
+        // 为了演示效果，强制第一轮也丢包（可选：可注释掉下一行）
+        lostPacket = true; // 固定每轮都丢包（符合需求）
+
+        // 阶段1: 客户端发送 SYN (正常)
+        setTimeout(() => {
+            syn.setAttribute('opacity', '1');
+            syn.setAttribute('transform', 'translate(200,180)');
+            clientState.textContent = 'SYN_SENT';
+            phaseInd.textContent = '⏳ SYN 发送';
+            setTimeout(() => {
+                syn.setAttribute('transform', 'translate(245,180)');
+            }, 300);
+        }, 300);
+
+        // 阶段2: 模拟丢包 (SYN丢失)
+        setTimeout(() => {
+            if (lostPacket) {
+                syn.setAttribute('opacity', '0');
+                lossWarn.setAttribute('opacity', '1');
+                rtoLabel.setAttribute('opacity', '1');
+                phaseInd.textContent = '⚠️ 丢包 (SYN丢失)';
+                phaseInd.className = 'status-badge loss';
+                serverState.textContent = 'LISTEN';
+                // 超时重传等待 (RTO)
+                setTimeout(() => {
+                    // 重传 SYN
+                    syn.setAttribute('opacity', '1');
+                    syn.setAttribute('transform', 'translate(200,180)');
+                    rtoLabel.setAttribute('opacity', '0');
+                    lossWarn.setAttribute('opacity', '0');
+                    phaseInd.textContent = '↻ 重传 SYN';
+                    setTimeout(() => {
+                        syn.setAttribute('transform', 'translate(245,180)');
+                        setTimeout(() => {
+                            syn.setAttribute('transform', 'translate(290,180)');
+                            syn.setAttribute('opacity', '0');
+                            serverState.textContent = 'SYN_RCVD';
+                            // 发送SYN-ACK
+                            synAck.setAttribute('opacity', '1');
+                            synAck.setAttribute('transform', 'translate(470,180)');
+                            setTimeout(() => {
+                                synAck.setAttribute('transform', 'translate(380,180)');
+                                setTimeout(() => {
+                                    synAck.setAttribute('transform', 'translate(290,180)');
+                                    synAck.setAttribute('opacity', '0');
+                                    clientState.textContent = 'SYN_RCVD'; // 收到SYN-ACK
+                                    // 发送ACK
+                                    ack.setAttribute('opacity', '1');
+                                    ack.setAttribute('transform', 'translate(200,180)');
+                                    setTimeout(() => {
+                                        ack.setAttribute('transform', 'translate(245,180)');
+                                        setTimeout(() => {
+                                            ack.setAttribute('transform', 'translate(290,180)');
+                                            ack.setAttribute('opacity','0');
+                                            clientState.textContent='ESTABLISHED';
+                                            serverState.textContent='ESTABLISHED';
+                                            estBadge.setAttribute('opacity','1');
+                                            rttLabel.setAttribute('opacity','1');
+                                            phaseInd.textContent='✅ ESTABLISHED';
+                                            phaseInd.className='status-badge established';
+                                            setTimeout(startAnimation, 2000);
+                                        }, 300);
+                                    }, 300);
+                                }, 300);
+                            }, 300);
+                        }, 300);
+                    }, 300);
+                }, 2000);
+            } else {
+                // 不丢包路径 (备用，但当前强制丢包)
+                syn.setAttribute('transform', 'translate(290,180)');
+                syn.setAttribute('opacity', '0');
+                serverState.textContent = 'SYN_RCVD';
+                synAck.setAttribute('opacity', '1');
+                synAck.setAttribute('transform', 'translate(470,180)');
+                setTimeout(() => {
+                    synAck.setAttribute('transform', 'translate(380,180)');
+                    setTimeout(() => {
+                        synAck.setAttribute('transform', 'translate(290,180)');
+                        synAck.setAttribute('opacity', '0');
+                        clientState.textContent = 'SYN_RCVD';
+                        ack.setAttribute('opacity', '1');
+                        ack.setAttribute('transform', 'translate(200,180)');
+                        setTimeout(() => {
+                            ack.setAttribute('transform', 'translate(245,180)');
+                            setTimeout(() => {
+                                ack.setAttribute('transform', 'translate(290,180)');
+                                ack.setAttribute('opacity','0');
+                                clientState.textContent='ESTABLISHED';
+                                serverState.textContent='ESTABLISHED';
+                                estBadge.setAttribute('opacity','1');
+                                rttLabel.setAttribute('opacity','1');
+                                phaseInd.textContent='✅ ESTABLISHED';
+                                phaseInd.className='status-badge established';
+                                setTimeout(startAnimation, 2000);
+                            }, 300);
+                        }, 300);
+                    }, 300);
+                }, 300);
+            }
+        }, 1000);
+    }
+
+    startAnimation();
+})();
+</script>
+</body>
+</html>

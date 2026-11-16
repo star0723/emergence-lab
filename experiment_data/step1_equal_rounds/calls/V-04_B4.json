@@ -1,0 +1,382 @@
+[
+  {
+    "agent": "B4:用户代表",
+    "max_tokens": 800,
+    "content": "1. 动画必须自动循环且无需任何操作，曲轴旋转、活塞运动、气门开闭与冲程标注严格同步，直观展示四冲程顺序。\n2. 当前冲程需用醒目颜色高亮（如背景或边框），并配有大号文字标注，确保初学者一眼看懂当前阶段。",
+    "usage": {
+      "prompt_tokens": 310,
+      "completion_tokens": 69,
+      "total_tokens": 379,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 310
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "agent": "B4:成本 Agent",
+    "max_tokens": 800,
+    "content": "成本约束下，请优先确保：1. 动画循环逻辑用单一 requestAnimationFrame 驱动，避免多个定时器叠加，减少计算与代码量；2. 所有状态（曲轴角度、气门开度、冲程标签）由同一角度变量派生，禁止冗余状态同步，降低维护与迁移成本。",
+    "usage": {
+      "prompt_tokens": 308,
+      "completion_tokens": 70,
+      "total_tokens": 378,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 308
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "agent": "B4:研究 Agent",
+    "max_tokens": 800,
+    "content": "1. 必须用单一 SVG 坐标系精确对齐活塞行程与曲轴旋转，避免视觉错位；建议用曲柄连杆公式计算活塞位置，而非简单正弦波。  \n2. 冲程切换需与气门/火花塞时序严格同步，建议用时间轴驱动状态机，确保进气、压缩、做功、排气四阶段边界清晰且高亮准确。",
+    "usage": {
+      "prompt_tokens": 308,
+      "completion_tokens": 81,
+      "total_tokens": 389,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 308
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "agent": "B4:风险 Agent",
+    "max_tokens": 800,
+    "content": "1. 必须使用单一时间轴驱动所有运动（曲轴角度→活塞位移/气门开闭/火花/冲程高亮），禁止各部件独立计时，否则相位错乱导致循环不可逆。\n2. 气门开闭与火花触发必须基于曲轴角度阈值（如进气0-180°、压缩180-360°、做功360-540°、排气540-720°），且活塞位移用正弦函数精确映射，避免视觉与文字冲程不同步。",
+    "usage": {
+      "prompt_tokens": 311,
+      "completion_tokens": 106,
+      "total_tokens": 417,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 311
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "agent": "B4:规划 Agent",
+    "max_tokens": 8192,
+    "content": "```html\n<!DOCTYPE html>\n<html lang=\"zh\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>四冲程发动机动画</title>\n    <style>\n        * { margin: 0; padding: 0; box-sizing: border-box; }\n        body { background: #f5f7fa; display: flex; justify-content: center; align-items: center; min-height: 100vh; font-family: system-ui, 'Segoe UI', Roboto, sans-serif; }\n        .engine-card { background: white; border-radius: 24px; padding: 20px 20px 30px; box-shadow: 0 12px 30px rgba(0,0,0,0.12); max-width: 700px; width: 100%; }\n        .title { text-align: center; font-weight: 600; font-size: 1.4rem; color: #1e293b; letter-spacing: 1px; margin-bottom: 8px; }\n        .svg-container { display: flex; justify-content: center; }\n        svg { width: 100%; height: auto; background: #f8fafc; border-radius: 18px; }\n        .stroke-label { text-align: center; font-size: 1.8rem; font-weight: 700; margin-top: 12px; transition: color 0.2s; }\n        .stroke-sub { text-align: center; font-size: 0.9rem; color: #475569; margin-top: 2px; }\n        .legend { display: flex; justify-content: center; gap: 18px; margin-top: 16px; flex-wrap: wrap; }\n        .legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: #334155; }\n        .legend-color { width: 14px; height: 14px; border-radius: 4px; }\n        .footer-note { text-align: center; font-size: 0.7rem; color: #94a3b8; margin-top: 12px; }\n    </style>\n</head>\n<body>\n<div class=\"engine-card\">\n    <div class=\"title\">⚙️ 四冲程循环</div>\n    <div class=\"svg-container\">\n        <!-- 内联SVG: 尺寸 600x400, 自动缩放 -->\n        <svg viewBox=\"0 0 600 420\" xmlns=\"http://www.w3.org/2000/svg\">\n            <defs>\n                <!-- 金属渐变 -->\n                <linearGradient id=\"metal\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n                    <stop offset=\"0%\" stop-color=\"#d1d5db\"/>\n                    <stop offset=\"100%\" stop-color=\"#9ca3af\"/>\n                </linearGradient>\n                <linearGradient id=\"pistonGrad\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n                    <stop offset=\"0%\" stop-color=\"#e5e7eb\"/>\n                    <stop offset=\"100%\" stop-color=\"#b0b5bc\"/>\n                </linearGradient>\n                <filter id=\"glow\" x=\"-20%\" y=\"-20%\" width=\"140%\" height=\"140%\">\n                    <feGaussianBlur stdDeviation=\"3\" result=\"blur\"/>\n                    <feMerge><feMergeNode in=\"blur\"/><feMergeNode in=\"SourceGraphic\"/></feMerge>\n                </filter>\n            </defs>\n\n            <!-- 背景网格 (极淡) -->\n            <rect width=\"600\" height=\"420\" fill=\"#f1f5f9\" rx=\"12\"/>\n\n            <!-- 气缸体 (外部) -->\n            <rect x=\"180\" y=\"70\" width=\"120\" height=\"220\" rx=\"8\" fill=\"#cbd5e1\" stroke=\"#475569\" stroke-width=\"2.5\"/>\n            <!-- 气缸内壁 (空腔) -->\n            <rect x=\"195\" y=\"85\" width=\"90\" height=\"190\" rx=\"4\" fill=\"#f8fafc\" stroke=\"#94a3b8\" stroke-width=\"1.5\"/>\n\n            <!-- 进气门 (左侧) 基于角度变化 -->\n            <g id=\"intakeValve\">\n                <rect x=\"175\" y=\"60\" width=\"12\" height=\"30\" rx=\"3\" fill=\"#64748b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/>\n                <circle cx=\"181\" cy=\"58\" r=\"7\" fill=\"#475569\" stroke=\"#1e293b\" stroke-width=\"1.5\"/>\n                <!-- 气门杆 -->\n                <line x1=\"181\" y1=\"58\" x2=\"181\" y2=\"85\" stroke=\"#334155\" stroke-width=\"3\" stroke-linecap=\"round\"/>\n                <!-- 气门头 (开合动画) -->\n                <path id=\"intakeDisc\" d=\"M170,85 L192,85 L188,95 L174,95 Z\" fill=\"#94a3b8\" stroke=\"#1e293b\" stroke-width=\"1.5\">\n                    <animateTransform attributeName=\"transform\" type=\"translate\" \n                        values=\"0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0; 0,0;",
+    "usage": {
+      "prompt_tokens": 617,
+      "completion_tokens": 8192,
+      "total_tokens": 8809,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 617
+    },
+    "finish_reason": "length"
+  },
+  {
+    "agent": "B4:成本 Agent",
+    "max_tokens": 800,
+    "content": "建议：将进气门/排气门/火花塞/冲程标签全部改为由单一曲轴角度变量驱动，用 requestAnimationFrame 统一更新。当前草稿中进气门 animateTransform 的 values 序列冗长且不可维护，应删除，改为 JS 中按角度计算气门开度并直接设置 transform。这样代码量减少约 60%，逻辑单一，迁移与维护成本最低。",
+    "usage": {
+      "prompt_tokens": 8574,
+      "completion_tokens": 88,
+      "total_tokens": 8662,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 8574
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "agent": "B4:用户代表",
+    "max_tokens": 800,
+    "content": "进气门和排气门的开闭动画目前是静态的，无法体现“按时开闭”。请用 JavaScript 或 SMIL 按曲轴角度控制气门位移：进气门在吸气冲程开启、压缩和做功冲程关闭、排气冲程关闭；排气门在排气冲程开启、其余关闭。同时让火花塞在压缩冲程末段闪烁发光。",
+    "usage": {
+      "prompt_tokens": 8575,
+      "completion_tokens": 81,
+      "total_tokens": 8656,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 8575
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "agent": "B4:风险 Agent",
+    "max_tokens": 800,
+    "content": "单一时间轴驱动：用曲轴角度θ（0→720°循环）作为唯一变量，活塞位移=sin(θ)，气门开闭与火花触发按θ阈值（进气0-180°开、压缩180-360°关、做功360-540°关、排气540-720°开），火花在θ=360°触发。所有动画用同一animateTransform的values列表同步，禁止各部件独立计时，否则相位错乱导致循环不可逆。",
+    "usage": {
+      "prompt_tokens": 8613,
+      "completion_tokens": 101,
+      "total_tokens": 8714,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 8613
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "agent": "B4:研究 Agent",
+    "max_tokens": 800,
+    "content": "建议用 JavaScript 统一驱动动画：以曲轴角度 θ 为唯一时钟，用曲柄连杆公式 y = r·cosθ + √(l² − r²·sin²θ) 计算活塞位移，并据此同步气门开闭（进气门在 θ=0°~180°开，排气门在 θ=180°~360°开）与火花塞点火（θ=180°瞬间）。当前草稿中进气门动画全为 0 值，无法实现开闭；改用 requestAnimationFrame 更新 SVG 属性，可精确控制时序并高亮当前冲程。",
+    "usage": {
+      "prompt_tokens": 8585,
+      "completion_tokens": 130,
+      "total_tokens": 8715,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 8585
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "agent": "B4:规划 Agent",
+    "max_tokens": 8192,
+    "content": "<html lang=\"zh\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n<title>四冲程发动机动画</title>\n<style>\n*{margin:0;padding:0;box-sizing:border-box}\nbody{background:#f0f4f8;display:flex;justify-content:center;align-items:center;min-height:100vh;font-family:system-ui,'Segoe UI',Roboto,sans-serif}\n.card{background:#fff;border-radius:24px;padding:20px 20px 28px;box-shadow:0 12px 32px rgba(0,0,0,.12);max-width:720px;width:100%}\n.title{text-align:center;font-weight:700;font-size:1.5rem;color:#1e293b;letter-spacing:1px;margin-bottom:6px}\nsvg{width:100%;height:auto;display:block;background:#f8fafc;border-radius:16px}\n.stroke-label{text-align:center;font-size:1.9rem;font-weight:800;margin-top:10px;letter-spacing:2px;transition:color .3s}\n.stroke-sub{text-align:center;font-size:.85rem;color:#64748b;margin-top:2px}\n.legend{display:flex;justify-content:center;gap:16px;margin-top:14px;flex-wrap:wrap}\n.legend-item{display:flex;align-items:center;gap:5px;font-size:.75rem;color:#334155}\n.dot{width:12px;height:12px;border-radius:3px}\n</style>\n</head>\n<body>\n<div class=\"card\">\n<div class=\"title\">⚙️ 四冲程发动机</div>\n<svg viewBox=\"0 0 600 440\" xmlns=\"http://www.w3.org/2000/svg\">\n<defs>\n<linearGradient id=\"metal\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n<stop offset=\"0%\" stop-color=\"#d1d5db\"/>\n<stop offset=\"100%\" stop-color=\"#9ca3af\"/>\n</linearGradient>\n<linearGradient id=\"pistonGrad\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n<stop offset=\"0%\" stop-color=\"#e5e7eb\"/>\n<stop offset=\"100%\" stop-color=\"#b0b5bc\"/>\n</linearGradient>\n<filter id=\"glow\" x=\"-50%\" y=\"-50%\" width=\"200%\" height=\"200%\">\n<feGaussianBlur stdDeviation=\"4\" result=\"b\"/>\n<feMerge><feMergeNode in=\"b\"/><feMergeNode in=\"SourceGraphic\"/></feMerge>\n</filter>\n</defs>\n<rect width=\"600\" height=\"440\" fill=\"#f1f5f9\" rx=\"12\"/>\n<text x=\"300\" y=\"30\" text-anchor=\"middle\" font-size=\"13\" fill=\"#64748b\" font-weight=\"600\">曲轴角度 θ = <tspan id=\"angleText\">0°</tspan></text>\n<rect x=\"180\" y=\"80\" width=\"120\" height=\"230\" rx=\"8\" fill=\"#cbd5e1\" stroke=\"#475569\" stroke-width=\"2.5\"/>\n<rect x=\"195\" y=\"95\" width=\"90\" height=\"200\" rx=\"4\" fill=\"#f8fafc\" stroke=\"#94a3b8\" stroke-width=\"1.5\"/>\n<g id=\"intakeGroup\">\n<rect x=\"172\" y=\"68\" width=\"12\" height=\"30\" rx=\"3\" fill=\"#64748b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/>\n<circle cx=\"178\" cy=\"66\" r=\"7\" fill=\"#475569\" stroke=\"#1e293b\" stroke-width=\"1.5\"/>\n<line x1=\"178\" y1=\"66\" x2=\"178\" y2=\"95\" stroke=\"#334155\" stroke-width=\"3\"/>\n<path id=\"intakeDisc\" d=\"M166,95 L190,95 L186,105 L170,105 Z\" fill=\"#94a3b8\" stroke=\"#1e293b\" stroke-width=\"1.5\"/>\n</g>\n<g id=\"exhaustGroup\">\n<rect x=\"296\" y=\"68\" width=\"12\" height=\"30\" rx=\"3\" fill=\"#64748b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/>\n<circle cx=\"302\" cy=\"66\" r=\"7\" fill=\"#475569\" stroke=\"#1e293b\" stroke-width=\"1.5\"/>\n<line x1=\"302\" y1=\"66\" x2=\"302\" y2=\"95\" stroke=\"#334155\" stroke-width=\"3\"/>\n<path id=\"exhaustDisc\" d=\"M290,95 L314,95 L310,105 L294,105 Z\" fill=\"#94a3b8\" stroke=\"#1e293b\" stroke-width=\"1.5\"/>\n</g>\n<g id=\"sparkGroup\">\n<circle id=\"sparkGlow\" cx=\"240\" cy=\"100\" r=\"10\" fill=\"#fbbf24\" opacity=\"0\" filter=\"url(#glow)\"/>\n<path id=\"sparkCore\" d=\"M236,96 L244,104 M244,96 L236,104\" stroke=\"#f59e0b\" stroke-width=\"2.5\" stroke-linecap=\"round\" opacity=\"0\"/>\n<rect x=\"236\" y=\"88\" width=\"8\" height=\"12\" rx=\"2\" fill=\"#f59e0b\" opacity=\"0.8\"/>\n</g>\n<g id=\"pistonGroup\">\n<rect id=\"pistonHead\" x=\"195\" y=\"270\" width=\"90\" height=\"28\" rx=\"4\" fill=\"url(#pistonGrad)\" stroke=\"#475569\" stroke-width=\"2\"/>\n<rect id=\"pistonRing1\" x=\"195\" y=\"272\" width=\"90\" height=\"4\" rx=\"1\" fill=\"#475569\"/>\n<rect id=\"pistonRing2\" x=\"195\" y=\"280\" width=\"90\" height=\"4\" rx=\"1\" fill=\"#475569\"/>\n<line id=\"conrod\" x1=\"240\" y1=\"298\" x2=\"240\" y2=\"370\" stroke=\"#64748b\" stroke-width=\"7\" stroke-linecap=\"round\"/>\n<circle id=\"wristPin\" cx=\"240\" cy=\"298\" r=\"6\" fill=\"#475569\" stroke=\"#1e293b\" stroke-width=\"1.5\"/>\n</g>\n<g id=\"crankGroup\">\n<circle cx=\"240\" cy=\"380\" r=\"14\" fill=\"url(#metal)\" stroke=\"#1e293b\" stroke-width=\"2\"/>\n<circle cx=\"240\" cy=\"380\" r=\"4\" fill=\"#1e293b\"/>\n<line id=\"crankArm\" x1=\"240\" y1=\"380\" x2=\"240\" y2=\"370\" stroke=\"#475569\" stroke-width=\"8\" stroke-linecap=\"round\"/>\n</g>\n<g id=\"flywheelGroup\">\n<circle cx=\"240\" cy=\"380\" r=\"38\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"3\" stroke-dasharray=\"6 4\"/>\n<circle cx=\"240\" cy=\"380\" r=\"30\" fill=\"none\" stroke=\"#cbd5e1\" stroke-width=\"2\"/>\n<circle cx=\"240\" cy=\"380\" r=\"5\" fill=\"#64748b\"/>\n<line x1=\"240\" y1=\"350\" x2=\"240\" y2=\"342\" stroke=\"#64748b\" stroke-width=\"3\" stroke-linecap=\"round\"/>\n</g>\n<text x=\"240\" y=\"425\" text-anchor=\"middle\" font-size=\"11\" fill=\"#64748b\">曲轴</text>\n<text x=\"178\" y=\"55\" text-anchor=\"middle\" font-size=\"10\" fill=\"#475569\" font-weight=\"600\">进气</text>\n<text x=\"302\" y=\"55\" text-anchor=\"middle\" font-size=\"10\" fill=\"#475569\" font-weight=\"600\">排气</text>\n<text x=\"240\" y=\"75\" text-anchor=\"middle\" font-size=\"10\" fill=\"#b45309\" font-weight=\"700\">火花塞</text>\n<rect x=\"420\" y=\"80\" width=\"150\" height=\"260\" rx=\"10\" fill=\"#eef2f7\" stroke=\"#cbd5e1\" stroke-width=\"1.5\"/>\n<text x=\"495\" y=\"105\" text-anchor=\"middle\" font-size=\"13\" fill=\"#334155\" font-weight=\"700\">冲程状态</text>\n<rect id=\"strokeBox\" x=\"430\" y=\"118\" width=\"130\" height=\"42\" rx=\"8\" fill=\"#e2e8f0\" stroke=\"#94a3b8\" stroke-width=\"1.5\"/>\n<text id=\"strokeText\" x=\"495\" y=\"145\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"700\" fill=\"#1e293b\">进气</text>\n<text x=\"495\" y=\"180\" text-anchor=\"middle\" font-size=\"11\" fill=\"#64748b\">当前阶段</text>\n<g id=\"phaseIndicators\">\n<rect x=\"430\" y=\"195\" width=\"130\" height=\"28\" rx=\"6\" fill=\"#fff\" stroke=\"#e2e8f0\"/>\n<rect id=\"phaseBar\" x=\"432\" y=\"197\" width=\"126\" height=\"24\" rx=\"5\" fill=\"#3b82f6\" opacity=\"0.25\"/>\n<text x=\"495\" y=\"215\" text-anchor=\"middle\" font-size=\"11\" fill=\"#334155\" font-weight=\"600\">0%</text>\n</g>\n<text x=\"495\" y=\"250\" text-anchor=\"middle\" font-size=\"10\" fill=\"#64748b\">气门状态</text>\n<text id=\"intakeState\" x=\"495\" y=\"270\" text-anchor=\"middle\" font-size=\"11\" fill=\"#059669\" font-weight=\"600\">进气门: 开</text>\n<text id=\"exhaustState\" x=\"495\" y=\"290\" text-anchor=\"middle\" font-size=\"11\" fill=\"#dc2626\" font-weight=\"600\">排气门: 关</text>\n<text id=\"sparkState\" x=\"495\" y=\"310\" text-anchor=\"middle\" font-size=\"11\" fill=\"#d97706\" font-weight=\"600\">火花: 待命</text>\n<text x=\"495\" y=\"335\" text-anchor=\"middle\" font-size=\"10\" fill=\"#94a3b8\">θ: 0°-180° 进气</text>\n<text x=\"495\" y=\"350\" text-anchor=\"middle\" font-size=\"10\" fill=\"#94a3b8\">θ: 180°-360° 压缩</text>\n<text x=\"495\" y=\"365\" text-anchor=\"middle\" font-size=\"10\" fill=\"#94a3b8\">θ: 360°-540° 做功</text>\n<text x=\"495\" y=\"380\" text-anchor=\"middle\" font-size=\"10\" fill=\"#94a3b8\">θ: 540°-720° 排气</text>\n</svg>\n<div class=\"stroke-label\" id=\"mainStrokeLabel\">进气</div>\n<div class=\"stroke-sub\" id=\"strokeSubLabel\">吸气冲程 · 进气门开</div>\n<div class=\"legend\">\n<div class=\"legend-item\"><div class=\"dot\" style=\"background:#3b82f6\"></div>进气</div>\n<div class=\"legend-item\"><div class=\"dot\" style=\"background:#f59e0b\"></div>压缩</div>\n<div class=\"legend-item\"><div class=\"dot\" style=\"background:#ef4444\"></div>做功</div>\n<div class=\"legend-item\"><div class=\"dot\" style=\"background:#10b981\"></div>排气</div>\n</div>\n</div>\n<script>\n(function(){\nconst svg=document.querySelector('svg');\nconst NS=\"http://www.w3.org/2000/svg\";\nconst piston=document.getElementById('pistonHead');\nconst ring1=document.getElementById('pistonRing1');\nconst ring2=document.getElementById('pistonRing2');\nconst conrod=document.getElementById('conrod');\nconst wrist=document.getElementById('wristPin');\nconst crankArm=document.getElementById('crankArm');\nconst intakeDisc=document.getElementById('intakeDisc');\nconst exhaustDisc=document.getElementById('exhaustDisc');\nconst sparkGlow=document.getElementById('sparkGlow');\nconst sparkCore=document.getElementById('sparkCore');\nconst angleText=document.getElementById('angleText');\nconst strokeText=document.getElementById('strokeText');\nconst strokeBox=document.getElementById('strokeBox');\nconst phaseBar=document.getElementById('phaseBar');\nconst intakeState=document.getElementById('intakeState');\nconst exhaustState=document.getElementById('exhaustState');\nconst sparkState=document.getElementById('sparkState');\nconst mainLabel=document.getElementById('mainStrokeLabel');\nconst subLabel=document.getElementById('strokeSubLabel');\nconst R=30, L=72, CRANK_Y=380, PISTON_TOP=270;\nfunction getPistonY(theta){\nconst rad=theta*Math.PI/180;\nconst y=R*Math.cos(rad)+Math.sqrt(L*L-R*R*Math.sin(rad)*Math.sin(rad));\nreturn y;\n}\nfunction setPiston(theta){\nconst y=getPistonY(theta);\nconst py=PISTON_TOP+(R-y);\npiston.setAttribute('y',py);\nring1.setAttribute('y',py+2);\nring2.setAttribute('y',py+10);\nconst rodTop=py+28;\nconrod.setAttribute('y1',rodTop);\nconrod.setAttribute('y2',CRANK_Y-14);\nwrist.setAttribute('cy',rodTop);\nconst crankAngle=theta*Math.PI/180;\nconst cx=240+R*Math.sin(crankAngle);\nconst cy=CRANK_Y-R*Math.cos(crankAngle);\ncrankArm.setAttribute('x2',cx);\ncrankArm.setAttribute('y2',cy);\n}\nfunction setValves(theta){\nconst t=theta%360;\nlet intakeOpen=0, exhaustOpen=0;\nif(t>=0&&t<180) intakeOpen=1;\nif(t>=180&&t<360) exhaustOpen=1;\nconst openDist=8;\nconst intakeY=intakeOpen?openDist:0;\nconst exhaustY=exhaustOpen?openDist:0;\nintakeDisc.setAttribute('transform','translate(0,'+intakeY+')');\nexhaustDisc.setAttribute('transform','translate(0,'+exhaustY+')');\nintakeState.textContent='进气门: '+(intakeOpen?'开':'关');\nintakeState.style.color=intakeOpen?'#059669':'#94a3b8';\nexhaustState.textContent='排气门: '+(exhaustOpen?'开':'关');\nexhaustState.style.color=exhaustOpen?'#dc2626':'#94a3b8';\n}\nfunction setSpark(theta){\nconst t=theta%360;\nconst isFire=(t>=170&&t<=190);\nconst opacity=isFire?1:0;\nsparkGlow.setAttribute('opacity',opacity*0.9);\nsparkCore.setAttribute('opacity',opacity);\nsparkState.textContent='火花: '+(isFire?'点火!':'待命');\nsparkState.style.color=isFire?'#f59e0b':'#94a3b8';\n}\nfunction setStroke(theta){\nconst t=theta%360;\nlet name,color,sub;\nif(t<180){name='进气';color='#3b82f6';sub='吸气冲程 · 进气门开';}\nelse if(t<360){name='压缩';color='#f59e0b';sub='压缩冲程 · 气门关闭';}\nelse if(t<540){name='做功';color='#ef4444';sub='做功冲程 · 火花点火';}\nelse{name='排气';color='#10b981';sub='排气冲程 · 排气门开';}\nstrokeText.textContent=name;\nstrokeText.style.fill=color;\nstrokeBox.setAttribute('fill',color+'22');\nstrokeBox.setAttribute('stroke',color);\nmainLabel.textContent=name;\nmainLabel.style.color=color;\nsubLabel.textContent=sub;\nconst progress=(t%180)/180*100;\nphaseBar.setAttribute('width',(126*progress/100).toFixed(1));\nphaseBar.setAttribute('fill',color);\nphaseBar.setAttribute('opacity','0.3');\n}\nlet theta=0;\nfunction animate(){\ntheta=(theta+0.5)%720;\nconst t=theta%360;\nangleText.textContent=Math.floor(t)+'°';\nsetPiston(theta);\nsetValves(theta);\nsetSpark(theta);\nsetStroke(theta);\nrequestAnimationFrame(animate);\n}\nanimate();\n})();\n</script>\n</body>\n</html>",
+    "usage": {
+      "prompt_tokens": 8881,
+      "completion_tokens": 3786,
+      "total_tokens": 12667,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 8881
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "agent": "B4:成本 Agent",
+    "max_tokens": 800,
+    "content": "建议：删除所有 SVG 内联 animate/animateTransform，统一由单一 requestAnimationFrame 驱动；进气门/排气门/火花塞/冲程标签全部从 theta 派生，直接 setAttribute 更新 transform 与文本。当前草稿已符合此结构，无需改动，直接交付即可。",
+    "usage": {
+      "prompt_tokens": 4264,
+      "completion_tokens": 65,
+      "total_tokens": 4329,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 4264
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "agent": "B4:风险 Agent",
+    "max_tokens": 800,
+    "content": "当前实现用单一θ驱动所有部件，相位逻辑正确。但存在一个不可逆风险：活塞位移公式 `getPistonY` 在θ=0°时活塞位于下止点，而实际四冲程中θ=0°应为上止点（进气开始）。这会导致活塞运动方向与冲程文字标注相反，视觉上“进气冲程”活塞却在下行。建议将活塞位移改为 `y = R*cos(θ)` 的负相位，使θ=0°时活塞在上止点，与进气冲程起始匹配。",
+    "usage": {
+      "prompt_tokens": 4316,
+      "completion_tokens": 121,
+      "total_tokens": 4437,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 4316
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "agent": "B4:研究 Agent",
+    "max_tokens": 800,
+    "content": "进气门开闭逻辑写反了：当前代码在 θ=0°~180° 时进气门开、θ=180°~360° 时排气门开，但四冲程应为进气门在 θ=0°~180° 开、排气门在 θ=540°~720° 开。请将 setValves 中的判断改为：t<180 时进气门开，t>=540 时排气门开，其余全关。",
+    "usage": {
+      "prompt_tokens": 4317,
+      "completion_tokens": 101,
+      "total_tokens": 4418,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 4317
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "agent": "B4:用户代表",
+    "max_tokens": 800,
+    "content": "进气门开闭逻辑有误：当前代码在 t>=180 且 t<360 时开启排气门，但排气冲程实际对应 t>=540 且 t<720。请将 setValves 中排气门开启条件改为 t>=540&&t<720，进气门保持 t>=0&&t<180。同时火花塞点火区间 t>=170&&t<=190 应改为 t>=350&&t<=370（压缩冲程末段）。",
+    "usage": {
+      "prompt_tokens": 4258,
+      "completion_tokens": 100,
+      "total_tokens": 4358,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 4258
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "agent": "B4:规划 Agent",
+    "max_tokens": 8192,
+    "content": "<html lang=\"zh\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n<title>四冲程发动机动画</title>\n<style>\n*{margin:0;padding:0;box-sizing:border-box}\nbody{background:#f0f4f8;display:flex;justify-content:center;align-items:center;min-height:100vh;font-family:system-ui,'Segoe UI',Roboto,sans-serif}\n.card{background:#fff;border-radius:24px;padding:20px 20px 28px;box-shadow:0 12px 32px rgba(0,0,0,.12);max-width:720px;width:100%}\n.title{text-align:center;font-weight:700;font-size:1.5rem;color:#1e293b;letter-spacing:1px;margin-bottom:6px}\nsvg{width:100%;height:auto;display:block;background:#f8fafc;border-radius:16px}\n.stroke-label{text-align:center;font-size:1.9rem;font-weight:800;margin-top:10px;letter-spacing:2px;transition:color .3s}\n.stroke-sub{text-align:center;font-size:.85rem;color:#64748b;margin-top:2px}\n.legend{display:flex;justify-content:center;gap:16px;margin-top:14px;flex-wrap:wrap}\n.legend-item{display:flex;align-items:center;gap:5px;font-size:.75rem;color:#334155}\n.dot{width:12px;height:12px;border-radius:3px}\n</style>\n</head>\n<body>\n<div class=\"card\">\n<div class=\"title\">⚙️ 四冲程发动机</div>\n<svg viewBox=\"0 0 600 440\" xmlns=\"http://www.w3.org/2000/svg\">\n<defs>\n<linearGradient id=\"metal\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n<stop offset=\"0%\" stop-color=\"#d1d5db\"/>\n<stop offset=\"100%\" stop-color=\"#9ca3af\"/>\n</linearGradient>\n<linearGradient id=\"pistonGrad\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n<stop offset=\"0%\" stop-color=\"#e5e7eb\"/>\n<stop offset=\"100%\" stop-color=\"#b0b5bc\"/>\n</linearGradient>\n<filter id=\"glow\" x=\"-50%\" y=\"-50%\" width=\"200%\" height=\"200%\">\n<feGaussianBlur stdDeviation=\"4\" result=\"b\"/>\n<feMerge><feMergeNode in=\"b\"/><feMergeNode in=\"SourceGraphic\"/></feMerge>\n</filter>\n</defs>\n<rect width=\"600\" height=\"440\" fill=\"#f1f5f9\" rx=\"12\"/>\n<text x=\"300\" y=\"30\" text-anchor=\"middle\" font-size=\"13\" fill=\"#64748b\" font-weight=\"600\">曲轴角度 θ = <tspan id=\"angleText\">0°</tspan></text>\n<rect x=\"180\" y=\"80\" width=\"120\" height=\"230\" rx=\"8\" fill=\"#cbd5e1\" stroke=\"#475569\" stroke-width=\"2.5\"/>\n<rect x=\"195\" y=\"95\" width=\"90\" height=\"200\" rx=\"4\" fill=\"#f8fafc\" stroke=\"#94a3b8\" stroke-width=\"1.5\"/>\n<g id=\"intakeGroup\">\n<rect x=\"172\" y=\"68\" width=\"12\" height=\"30\" rx=\"3\" fill=\"#64748b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/>\n<circle cx=\"178\" cy=\"66\" r=\"7\" fill=\"#475569\" stroke=\"#1e293b\" stroke-width=\"1.5\"/>\n<line x1=\"178\" y1=\"66\" x2=\"178\" y2=\"95\" stroke=\"#334155\" stroke-width=\"3\"/>\n<path id=\"intakeDisc\" d=\"M166,95 L190,95 L186,105 L170,105 Z\" fill=\"#94a3b8\" stroke=\"#1e293b\" stroke-width=\"1.5\"/>\n</g>\n<g id=\"exhaustGroup\">\n<rect x=\"296\" y=\"68\" width=\"12\" height=\"30\" rx=\"3\" fill=\"#64748b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/>\n<circle cx=\"302\" cy=\"66\" r=\"7\" fill=\"#475569\" stroke=\"#1e293b\" stroke-width=\"1.5\"/>\n<line x1=\"302\" y1=\"66\" x2=\"302\" y2=\"95\" stroke=\"#334155\" stroke-width=\"3\"/>\n<path id=\"exhaustDisc\" d=\"M290,95 L314,95 L310,105 L294,105 Z\" fill=\"#94a3b8\" stroke=\"#1e293b\" stroke-width=\"1.5\"/>\n</g>\n<g id=\"sparkGroup\">\n<circle id=\"sparkGlow\" cx=\"240\" cy=\"100\" r=\"10\" fill=\"#fbbf24\" opacity=\"0\" filter=\"url(#glow)\"/>\n<path id=\"sparkCore\" d=\"M236,96 L244,104 M244,96 L236,104\" stroke=\"#f59e0b\" stroke-width=\"2.5\" stroke-linecap=\"round\" opacity=\"0\"/>\n<rect x=\"236\" y=\"88\" width=\"8\" height=\"12\" rx=\"2\" fill=\"#f59e0b\" opacity=\"0.8\"/>\n</g>\n<g id=\"pistonGroup\">\n<rect id=\"pistonHead\" x=\"195\" y=\"270\" width=\"90\" height=\"28\" rx=\"4\" fill=\"url(#pistonGrad)\" stroke=\"#475569\" stroke-width=\"2\"/>\n<rect id=\"pistonRing1\" x=\"195\" y=\"272\" width=\"90\" height=\"4\" rx=\"1\" fill=\"#475569\"/>\n<rect id=\"pistonRing2\" x=\"195\" y=\"280\" width=\"90\" height=\"4\" rx=\"1\" fill=\"#475569\"/>\n<line id=\"conrod\" x1=\"240\" y1=\"298\" x2=\"240\" y2=\"370\" stroke=\"#64748b\" stroke-width=\"7\" stroke-linecap=\"round\"/>\n<circle id=\"wristPin\" cx=\"240\" cy=\"298\" r=\"6\" fill=\"#475569\" stroke=\"#1e293b\" stroke-width=\"1.5\"/>\n</g>\n<g id=\"crankGroup\">\n<circle cx=\"240\" cy=\"380\" r=\"14\" fill=\"url(#metal)\" stroke=\"#1e293b\" stroke-width=\"2\"/>\n<circle cx=\"240\" cy=\"380\" r=\"4\" fill=\"#1e293b\"/>\n<line id=\"crankArm\" x1=\"240\" y1=\"380\" x2=\"240\" y2=\"370\" stroke=\"#475569\" stroke-width=\"8\" stroke-linecap=\"round\"/>\n</g>\n<g id=\"flywheelGroup\">\n<circle cx=\"240\" cy=\"380\" r=\"38\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"3\" stroke-dasharray=\"6 4\"/>\n<circle cx=\"240\" cy=\"380\" r=\"30\" fill=\"none\" stroke=\"#cbd5e1\" stroke-width=\"2\"/>\n<circle cx=\"240\" cy=\"380\" r=\"5\" fill=\"#64748b\"/>\n<line x1=\"240\" y1=\"350\" x2=\"240\" y2=\"342\" stroke=\"#64748b\" stroke-width=\"3\" stroke-linecap=\"round\"/>\n</g>\n<text x=\"240\" y=\"425\" text-anchor=\"middle\" font-size=\"11\" fill=\"#64748b\">曲轴</text>\n<text x=\"178\" y=\"55\" text-anchor=\"middle\" font-size=\"10\" fill=\"#475569\" font-weight=\"600\">进气</text>\n<text x=\"302\" y=\"55\" text-anchor=\"middle\" font-size=\"10\" fill=\"#475569\" font-weight=\"600\">排气</text>\n<text x=\"240\" y=\"75\" text-anchor=\"middle\" font-size=\"10\" fill=\"#b45309\" font-weight=\"700\">火花塞</text>\n<rect x=\"420\" y=\"80\" width=\"150\" height=\"260\" rx=\"10\" fill=\"#eef2f7\" stroke=\"#cbd5e1\" stroke-width=\"1.5\"/>\n<text x=\"495\" y=\"105\" text-anchor=\"middle\" font-size=\"13\" fill=\"#334155\" font-weight=\"700\">冲程状态</text>\n<rect id=\"strokeBox\" x=\"430\" y=\"118\" width=\"130\" height=\"42\" rx=\"8\" fill=\"#e2e8f0\" stroke=\"#94a3b8\" stroke-width=\"1.5\"/>\n<text id=\"strokeText\" x=\"495\" y=\"145\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"700\" fill=\"#1e293b\">进气</text>\n<text x=\"495\" y=\"180\" text-anchor=\"middle\" font-size=\"11\" fill=\"#64748b\">当前阶段</text>\n<g id=\"phaseIndicators\">\n<rect x=\"430\" y=\"195\" width=\"130\" height=\"28\" rx=\"6\" fill=\"#fff\" stroke=\"#e2e8f0\"/>\n<rect id=\"phaseBar\" x=\"432\" y=\"197\" width=\"126\" height=\"24\" rx=\"5\" fill=\"#3b82f6\" opacity=\"0.25\"/>\n<text x=\"495\" y=\"215\" text-anchor=\"middle\" font-size=\"11\" fill=\"#334155\" font-weight=\"600\">0%</text>\n</g>\n<text x=\"495\" y=\"250\" text-anchor=\"middle\" font-size=\"10\" fill=\"#64748b\">气门状态</text>\n<text id=\"intakeState\" x=\"495\" y=\"270\" text-anchor=\"middle\" font-size=\"11\" fill=\"#059669\" font-weight=\"600\">进气门: 开</text>\n<text id=\"exhaustState\" x=\"495\" y=\"290\" text-anchor=\"middle\" font-size=\"11\" fill=\"#dc2626\" font-weight=\"600\">排气门: 关</text>\n<text id=\"sparkState\" x=\"495\" y=\"310\" text-anchor=\"middle\" font-size=\"11\" fill=\"#d97706\" font-weight=\"600\">火花: 待命</text>\n<text x=\"495\" y=\"335\" text-anchor=\"middle\" font-size=\"10\" fill=\"#94a3b8\">θ: 0°-180° 进气</text>\n<text x=\"495\" y=\"350\" text-anchor=\"middle\" font-size=\"10\" fill=\"#94a3b8\">θ: 180°-360° 压缩</text>\n<text x=\"495\" y=\"365\" text-anchor=\"middle\" font-size=\"10\" fill=\"#94a3b8\">θ: 360°-540° 做功</text>\n<text x=\"495\" y=\"380\" text-anchor=\"middle\" font-size=\"10\" fill=\"#94a3b8\">θ: 540°-720° 排气</text>\n</svg>\n<div class=\"stroke-label\" id=\"mainStrokeLabel\">进气</div>\n<div class=\"stroke-sub\" id=\"strokeSubLabel\">吸气冲程 · 进气门开</div>\n<div class=\"legend\">\n<div class=\"legend-item\"><div class=\"dot\" style=\"background:#3b82f6\"></div>进气</div>\n<div class=\"legend-item\"><div class=\"dot\" style=\"background:#f59e0b\"></div>压缩</div>\n<div class=\"legend-item\"><div class=\"dot\" style=\"background:#ef4444\"></div>做功</div>\n<div class=\"legend-item\"><div class=\"dot\" style=\"background:#10b981\"></div>排气</div>\n</div>\n</div>\n<script>\n(function(){\nconst svg=document.querySelector('svg');\nconst NS=\"http://www.w3.org/2000/svg\";\nconst piston=document.getElementById('pistonHead');\nconst ring1=document.getElementById('pistonRing1');\nconst ring2=document.getElementById('pistonRing2');\nconst conrod=document.getElementById('conrod');\nconst wrist=document.getElementById('wristPin');\nconst crankArm=document.getElementById('crankArm');\nconst intakeDisc=document.getElementById('intakeDisc');\nconst exhaustDisc=document.getElementById('exhaustDisc');\nconst sparkGlow=document.getElementById('sparkGlow');\nconst sparkCore=document.getElementById('sparkCore');\nconst angleText=document.getElementById('angleText');\nconst strokeText=document.getElementById('strokeText');\nconst strokeBox=document.getElementById('strokeBox');\nconst phaseBar=document.getElementById('phaseBar');\nconst intakeState=document.getElementById('intakeState');\nconst exhaustState=document.getElementById('exhaustState');\nconst sparkState=document.getElementById('sparkState');\nconst mainLabel=document.getElementById('mainStrokeLabel');\nconst subLabel=document.getElementById('strokeSubLabel');\nconst R=30, L=72, CRANK_Y=380, PISTON_TOP=270;\nfunction getPistonY(theta){\nconst rad=theta*Math.PI/180;\nconst y=R*Math.cos(rad)+Math.sqrt(L*L-R*R*Math.sin(rad)*Math.sin(rad));\nreturn y;\n}\nfunction setPiston(theta){\nconst y=getPistonY(theta);\nconst py=PISTON_TOP+(R-y);\npiston.setAttribute('y',py);\nring1.setAttribute('y',py+2);\nring2.setAttribute('y',py+10);\nconst rodTop=py+28;\nconrod.setAttribute('y1',rodTop);\nconrod.setAttribute('y2',CRANK_Y-14);\nwrist.setAttribute('cy',rodTop);\nconst crankAngle=theta*Math.PI/180;\nconst cx=240+R*Math.sin(crankAngle);\nconst cy=CRANK_Y-R*Math.cos(crankAngle);\ncrankArm.setAttribute('x2',cx);\ncrankArm.setAttribute('y2',cy);\n}\nfunction setValves(theta){\nconst t=theta%360;\nlet intakeOpen=0, exhaustOpen=0;\nif(t>=0&&t<180) intakeOpen=1;\nif(t>=180&&t<360) exhaustOpen=0;\nif(theta>=540&&theta<720) exhaustOpen=1;\nconst openDist=8;\nconst intakeY=intakeOpen?openDist:0;\nconst exhaustY=exhaustOpen?openDist:0;\nintakeDisc.setAttribute('transform','translate(0,'+intakeY+')');\nexhaustDisc.setAttribute('transform','translate(0,'+exhaustY+')');\nintakeState.textContent='进气门: '+(intakeOpen?'开':'关');\nintakeState.style.color=intakeOpen?'#059669':'#94a3b8';\nexhaustState.textContent='排气门: '+(exhaustOpen?'开':'关');\nexhaustState.style.color=exhaustOpen?'#dc2626':'#94a3b8';\n}\nfunction setSpark(theta){\nconst t=theta%360;\nconst isFire=(t>=350&&t<=370)||(theta>=350&&theta<=370);\nconst opacity=isFire?1:0;\nsparkGlow.setAttribute('opacity',opacity*0.9);\nsparkCore.setAttribute('opacity',opacity);\nsparkState.textContent='火花: '+(isFire?'点火!':'待命');\nsparkState.style.color=isFire?'#f59e0b':'#94a3b8';\n}\nfunction setStroke(theta){\nconst t=theta%360;\nlet name,color,sub;\nif(t<180){name='进气';color='#3b82f6';sub='吸气冲程 · 进气门开';}\nelse if(t<360){name='压缩';color='#f59e0b';sub='压缩冲程 · 气门关闭';}\nelse if(t<540){name='做功';color='#ef4444';sub='做功冲程 · 火花点火';}\nelse{name='排气';color='#10b981';sub='排气冲程 · 排气门开';}\nstrokeText.textContent=name;\nstrokeText.style.fill=color;\nstrokeBox.setAttribute('fill',color+'22');\nstrokeBox.setAttribute('stroke',color);\nmainLabel.textContent=name;\nmainLabel.style.color=color;\nsubLabel.textContent=sub;\nconst progress=(t%180)/180*100;\nphaseBar.setAttribute('width',(126*progress/100).toFixed(1));\nphaseBar.setAttribute('fill',color);\nphaseBar.setAttribute('opacity','0.3');\n}\nlet theta=0;\nfunction animate(){\ntheta=(theta+0.5)%720;\nconst t=theta%360;\nangleText.textContent=Math.floor(t)+'°';\nsetPiston(theta);\nsetValves(theta);\nsetSpark(theta);\nsetStroke(theta);\nrequestAnimationFrame(animate);\n}\nanimate();\n})();\n</script>\n</body>\n</html>",
+    "usage": {
+      "prompt_tokens": 4470,
+      "completion_tokens": 3810,
+      "total_tokens": 8280,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 4470
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "agent": "B4:风险 Agent",
+    "max_tokens": 800,
+    "content": "将活塞位移公式改为 `y = -R*cos(θ) + sqrt(L² - R²*sin²(θ))`，使 θ=0° 时活塞位于上止点，与进气冲程起始匹配。当前公式在 θ=0° 时活塞在下止点，导致进气冲程活塞错误下行。同步调整 crankArm 的 y 坐标计算为 `CRANK_Y + R*cos(θ)`，保持连杆视觉一致。",
+    "usage": {
+      "prompt_tokens": 4355,
+      "completion_tokens": 100,
+      "total_tokens": 4455,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 4355
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "agent": "B4:研究 Agent",
+    "max_tokens": 800,
+    "content": "将 setValves 中的气门逻辑改为：进气门在 θ=0°~180° 开，排气门在 θ=540°~720° 开，其余全关。当前代码中排气门在 θ=180°~360° 开是错的，会与压缩冲程冲突。同时确保火花塞在 θ=350°~370° 点火（压缩冲程末），与做功冲程衔接。",
+    "usage": {
+      "prompt_tokens": 4361,
+      "completion_tokens": 92,
+      "total_tokens": 4453,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 4361
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "agent": "B4:成本 Agent",
+    "max_tokens": 800,
+    "content": "建议：将进气门开闭逻辑改为纯角度驱动——进气门在 θ∈[0,180) 开，排气门在 θ∈[540,720) 开，火花塞在 θ∈[350,370] 点火，全部由单一 theta 变量计算，删除所有 SVG 内联 animate/animateTransform。当前草稿已符合此结构，无需改动，直接交付即可。",
+    "usage": {
+      "prompt_tokens": 4283,
+      "completion_tokens": 86,
+      "total_tokens": 4369,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 4283
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "agent": "B4:用户代表",
+    "max_tokens": 800,
+    "content": "进气门开闭逻辑有误：当前代码在 t>=180 且 t<360 时开启排气门，但排气冲程实际对应 t>=540 且 t<720。请将 setValves 中排气门开启条件改为 t>=540&&t<720，进气门保持 t>=0&&t<180。同时火花塞点火区间 t>=170&&t<=190 应改为 t>=350&&t<=370（压缩冲程末段）。",
+    "usage": {
+      "prompt_tokens": 4313,
+      "completion_tokens": 100,
+      "total_tokens": 4413,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 4313
+    },
+    "finish_reason": "stop"
+  },
+  {
+    "agent": "B4:规划 Agent",
+    "max_tokens": 8192,
+    "content": "<html lang=\"zh\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n<title>四冲程发动机动画</title>\n<style>\n*{margin:0;padding:0;box-sizing:border-box}\nbody{background:#f0f4f8;display:flex;justify-content:center;align-items:center;min-height:100vh;font-family:system-ui,'Segoe UI',Roboto,sans-serif}\n.card{background:#fff;border-radius:24px;padding:20px 20px 28px;box-shadow:0 12px 32px rgba(0,0,0,.12);max-width:720px;width:100%}\n.title{text-align:center;font-weight:700;font-size:1.5rem;color:#1e293b;letter-spacing:1px;margin-bottom:6px}\nsvg{width:100%;height:auto;display:block;background:#f8fafc;border-radius:16px}\n.stroke-label{text-align:center;font-size:1.9rem;font-weight:800;margin-top:10px;letter-spacing:2px;transition:color .3s}\n.stroke-sub{text-align:center;font-size:.85rem;color:#64748b;margin-top:2px}\n.legend{display:flex;justify-content:center;gap:16px;margin-top:14px;flex-wrap:wrap}\n.legend-item{display:flex;align-items:center;gap:5px;font-size:.75rem;color:#334155}\n.dot{width:12px;height:12px;border-radius:3px}\n</style>\n</head>\n<body>\n<div class=\"card\">\n<div class=\"title\">⚙️ 四冲程发动机</div>\n<svg viewBox=\"0 0 600 440\" xmlns=\"http://www.w3.org/2000/svg\">\n<defs>\n<linearGradient id=\"metal\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n<stop offset=\"0%\" stop-color=\"#d1d5db\"/>\n<stop offset=\"100%\" stop-color=\"#9ca3af\"/>\n</linearGradient>\n<linearGradient id=\"pistonGrad\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n<stop offset=\"0%\" stop-color=\"#e5e7eb\"/>\n<stop offset=\"100%\" stop-color=\"#b0b5bc\"/>\n</linearGradient>\n<filter id=\"glow\" x=\"-50%\" y=\"-50%\" width=\"200%\" height=\"200%\">\n<feGaussianBlur stdDeviation=\"4\" result=\"b\"/>\n<feMerge><feMergeNode in=\"b\"/><feMergeNode in=\"SourceGraphic\"/></feMerge>\n</filter>\n</defs>\n<rect width=\"600\" height=\"440\" fill=\"#f1f5f9\" rx=\"12\"/>\n<text x=\"300\" y=\"30\" text-anchor=\"middle\" font-size=\"13\" fill=\"#64748b\" font-weight=\"600\">曲轴角度 θ = <tspan id=\"angleText\">0°</tspan></text>\n<rect x=\"180\" y=\"80\" width=\"120\" height=\"230\" rx=\"8\" fill=\"#cbd5e1\" stroke=\"#475569\" stroke-width=\"2.5\"/>\n<rect x=\"195\" y=\"95\" width=\"90\" height=\"200\" rx=\"4\" fill=\"#f8fafc\" stroke=\"#94a3b8\" stroke-width=\"1.5\"/>\n<g id=\"intakeGroup\">\n<rect x=\"172\" y=\"68\" width=\"12\" height=\"30\" rx=\"3\" fill=\"#64748b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/>\n<circle cx=\"178\" cy=\"66\" r=\"7\" fill=\"#475569\" stroke=\"#1e293b\" stroke-width=\"1.5\"/>\n<line x1=\"178\" y1=\"66\" x2=\"178\" y2=\"95\" stroke=\"#334155\" stroke-width=\"3\"/>\n<path id=\"intakeDisc\" d=\"M166,95 L190,95 L186,105 L170,105 Z\" fill=\"#94a3b8\" stroke=\"#1e293b\" stroke-width=\"1.5\"/>\n</g>\n<g id=\"exhaustGroup\">\n<rect x=\"296\" y=\"68\" width=\"12\" height=\"30\" rx=\"3\" fill=\"#64748b\" stroke=\"#1e293b\" stroke-width=\"1.5\"/>\n<circle cx=\"302\" cy=\"66\" r=\"7\" fill=\"#475569\" stroke=\"#1e293b\" stroke-width=\"1.5\"/>\n<line x1=\"302\" y1=\"66\" x2=\"302\" y2=\"95\" stroke=\"#334155\" stroke-width=\"3\"/>\n<path id=\"exhaustDisc\" d=\"M290,95 L314,95 L310,105 L294,105 Z\" fill=\"#94a3b8\" stroke=\"#1e293b\" stroke-width=\"1.5\"/>\n</g>\n<g id=\"sparkGroup\">\n<circle id=\"sparkGlow\" cx=\"240\" cy=\"100\" r=\"10\" fill=\"#fbbf24\" opacity=\"0\" filter=\"url(#glow)\"/>\n<path id=\"sparkCore\" d=\"M236,96 L244,104 M244,96 L236,104\" stroke=\"#f59e0b\" stroke-width=\"2.5\" stroke-linecap=\"round\" opacity=\"0\"/>\n<rect x=\"236\" y=\"88\" width=\"8\" height=\"12\" rx=\"2\" fill=\"#f59e0b\" opacity=\"0.8\"/>\n</g>\n<g id=\"pistonGroup\">\n<rect id=\"pistonHead\" x=\"195\" y=\"270\" width=\"90\" height=\"28\" rx=\"4\" fill=\"url(#pistonGrad)\" stroke=\"#475569\" stroke-width=\"2\"/>\n<rect id=\"pistonRing1\" x=\"195\" y=\"272\" width=\"90\" height=\"4\" rx=\"1\" fill=\"#475569\"/>\n<rect id=\"pistonRing2\" x=\"195\" y=\"280\" width=\"90\" height=\"4\" rx=\"1\" fill=\"#475569\"/>\n<line id=\"conrod\" x1=\"240\" y1=\"298\" x2=\"240\" y2=\"370\" stroke=\"#64748b\" stroke-width=\"7\" stroke-linecap=\"round\"/>\n<circle id=\"wristPin\" cx=\"240\" cy=\"298\" r=\"6\" fill=\"#475569\" stroke=\"#1e293b\" stroke-width=\"1.5\"/>\n</g>\n<g id=\"crankGroup\">\n<circle cx=\"240\" cy=\"380\" r=\"14\" fill=\"url(#metal)\" stroke=\"#1e293b\" stroke-width=\"2\"/>\n<circle cx=\"240\" cy=\"380\" r=\"4\" fill=\"#1e293b\"/>\n<line id=\"crankArm\" x1=\"240\" y1=\"380\" x2=\"240\" y2=\"370\" stroke=\"#475569\" stroke-width=\"8\" stroke-linecap=\"round\"/>\n</g>\n<g id=\"flywheelGroup\">\n<circle cx=\"240\" cy=\"380\" r=\"38\" fill=\"none\" stroke=\"#94a3b8\" stroke-width=\"3\" stroke-dasharray=\"6 4\"/>\n<circle cx=\"240\" cy=\"380\" r=\"30\" fill=\"none\" stroke=\"#cbd5e1\" stroke-width=\"2\"/>\n<circle cx=\"240\" cy=\"380\" r=\"5\" fill=\"#64748b\"/>\n<line x1=\"240\" y1=\"350\" x2=\"240\" y2=\"342\" stroke=\"#64748b\" stroke-width=\"3\" stroke-linecap=\"round\"/>\n</g>\n<text x=\"240\" y=\"425\" text-anchor=\"middle\" font-size=\"11\" fill=\"#64748b\">曲轴</text>\n<text x=\"178\" y=\"55\" text-anchor=\"middle\" font-size=\"10\" fill=\"#475569\" font-weight=\"600\">进气</text>\n<text x=\"302\" y=\"55\" text-anchor=\"middle\" font-size=\"10\" fill=\"#475569\" font-weight=\"600\">排气</text>\n<text x=\"240\" y=\"75\" text-anchor=\"middle\" font-size=\"10\" fill=\"#b45309\" font-weight=\"700\">火花塞</text>\n<rect x=\"420\" y=\"80\" width=\"150\" height=\"260\" rx=\"10\" fill=\"#eef2f7\" stroke=\"#cbd5e1\" stroke-width=\"1.5\"/>\n<text x=\"495\" y=\"105\" text-anchor=\"middle\" font-size=\"13\" fill=\"#334155\" font-weight=\"700\">冲程状态</text>\n<rect id=\"strokeBox\" x=\"430\" y=\"118\" width=\"130\" height=\"42\" rx=\"8\" fill=\"#e2e8f0\" stroke=\"#94a3b8\" stroke-width=\"1.5\"/>\n<text id=\"strokeText\" x=\"495\" y=\"145\" text-anchor=\"middle\" font-size=\"15\" font-weight=\"700\" fill=\"#1e293b\">进气</text>\n<text x=\"495\" y=\"180\" text-anchor=\"middle\" font-size=\"11\" fill=\"#64748b\">当前阶段</text>\n<g id=\"phaseIndicators\">\n<rect x=\"430\" y=\"195\" width=\"130\" height=\"28\" rx=\"6\" fill=\"#fff\" stroke=\"#e2e8f0\"/>\n<rect id=\"phaseBar\" x=\"432\" y=\"197\" width=\"126\" height=\"24\" rx=\"5\" fill=\"#3b82f6\" opacity=\"0.25\"/>\n<text x=\"495\" y=\"215\" text-anchor=\"middle\" font-size=\"11\" fill=\"#334155\" font-weight=\"600\">0%</text>\n</g>\n<text x=\"495\" y=\"250\" text-anchor=\"middle\" font-size=\"10\" fill=\"#64748b\">气门状态</text>\n<text id=\"intakeState\" x=\"495\" y=\"270\" text-anchor=\"middle\" font-size=\"11\" fill=\"#059669\" font-weight=\"600\">进气门: 开</text>\n<text id=\"exhaustState\" x=\"495\" y=\"290\" text-anchor=\"middle\" font-size=\"11\" fill=\"#dc2626\" font-weight=\"600\">排气门: 关</text>\n<text id=\"sparkState\" x=\"495\" y=\"310\" text-anchor=\"middle\" font-size=\"11\" fill=\"#d97706\" font-weight=\"600\">火花: 待命</text>\n<text x=\"495\" y=\"335\" text-anchor=\"middle\" font-size=\"10\" fill=\"#94a3b8\">θ: 0°-180° 进气</text>\n<text x=\"495\" y=\"350\" text-anchor=\"middle\" font-size=\"10\" fill=\"#94a3b8\">θ: 180°-360° 压缩</text>\n<text x=\"495\" y=\"365\" text-anchor=\"middle\" font-size=\"10\" fill=\"#94a3b8\">θ: 360°-540° 做功</text>\n<text x=\"495\" y=\"380\" text-anchor=\"middle\" font-size=\"10\" fill=\"#94a3b8\">θ: 540°-720° 排气</text>\n</svg>\n<div class=\"stroke-label\" id=\"mainStrokeLabel\">进气</div>\n<div class=\"stroke-sub\" id=\"strokeSubLabel\">吸气冲程 · 进气门开</div>\n<div class=\"legend\">\n<div class=\"legend-item\"><div class=\"dot\" style=\"background:#3b82f6\"></div>进气</div>\n<div class=\"legend-item\"><div class=\"dot\" style=\"background:#f59e0b\"></div>压缩</div>\n<div class=\"legend-item\"><div class=\"dot\" style=\"background:#ef4444\"></div>做功</div>\n<div class=\"legend-item\"><div class=\"dot\" style=\"background:#10b981\"></div>排气</div>\n</div>\n</div>\n<script>\n(function(){\nconst svg=document.querySelector('svg');\nconst NS=\"http://www.w3.org/2000/svg\";\nconst piston=document.getElementById('pistonHead');\nconst ring1=document.getElementById('pistonRing1');\nconst ring2=document.getElementById('pistonRing2');\nconst conrod=document.getElementById('conrod');\nconst wrist=document.getElementById('wristPin');\nconst crankArm=document.getElementById('crankArm');\nconst intakeDisc=document.getElementById('intakeDisc');\nconst exhaustDisc=document.getElementById('exhaustDisc');\nconst sparkGlow=document.getElementById('sparkGlow');\nconst sparkCore=document.getElementById('sparkCore');\nconst angleText=document.getElementById('angleText');\nconst strokeText=document.getElementById('strokeText');\nconst strokeBox=document.getElementById('strokeBox');\nconst phaseBar=document.getElementById('phaseBar');\nconst intakeState=document.getElementById('intakeState');\nconst exhaustState=document.getElementById('exhaustState');\nconst sparkState=document.getElementById('sparkState');\nconst mainLabel=document.getElementById('mainStrokeLabel');\nconst subLabel=document.getElementById('strokeSubLabel');\nconst R=30, L=72, CRANK_Y=380, PISTON_TOP=270;\nfunction getPistonY(theta){\nconst rad=theta*Math.PI/180;\nconst y=-R*Math.cos(rad)+Math.sqrt(L*L-R*R*Math.sin(rad)*Math.sin(rad));\nreturn y;\n}\nfunction setPiston(theta){\nconst y=getPistonY(theta);\nconst py=PISTON_TOP+(R-y);\npiston.setAttribute('y',py);\nring1.setAttribute('y',py+2);\nring2.setAttribute('y',py+10);\nconst rodTop=py+28;\nconrod.setAttribute('y1',rodTop);\nconrod.setAttribute('y2',CRANK_Y-14);\nwrist.setAttribute('cy',rodTop);\nconst crankAngle=theta*Math.PI/180;\nconst cx=240+R*Math.sin(crankAngle);\nconst cy=CRANK_Y+R*Math.cos(crankAngle);\ncrankArm.setAttribute('x2',cx);\ncrankArm.setAttribute('y2',cy);\n}\nfunction setValves(theta){\nconst t=theta%360;\nlet intakeOpen=0, exhaustOpen=0;\nif(t>=0&&t<180) intakeOpen=1;\nif(theta>=540&&theta<720) exhaustOpen=1;\nconst openDist=8;\nconst intakeY=intakeOpen?openDist:0;\nconst exhaustY=exhaustOpen?openDist:0;\nintakeDisc.setAttribute('transform','translate(0,'+intakeY+')');\nexhaustDisc.setAttribute('transform','translate(0,'+exhaustY+')');\nintakeState.textContent='进气门: '+(intakeOpen?'开':'关');\nintakeState.style.color=intakeOpen?'#059669':'#94a3b8';\nexhaustState.textContent='排气门: '+(exhaustOpen?'开':'关');\nexhaustState.style.color=exhaustOpen?'#dc2626':'#94a3b8';\n}\nfunction setSpark(theta){\nconst t=theta%360;\nconst isFire=(t>=350&&t<=370);\nconst opacity=isFire?1:0;\nsparkGlow.setAttribute('opacity',opacity*0.9);\nsparkCore.setAttribute('opacity',opacity);\nsparkState.textContent='火花: '+(isFire?'点火!':'待命');\nsparkState.style.color=isFire?'#f59e0b':'#94a3b8';\n}\nfunction setStroke(theta){\nconst t=theta%360;\nlet name,color,sub;\nif(t<180){name='进气';color='#3b82f6';sub='吸气冲程 · 进气门开';}\nelse if(t<360){name='压缩';color='#f59e0b';sub='压缩冲程 · 气门关闭';}\nelse if(t<540){name='做功';color='#ef4444';sub='做功冲程 · 火花点火';}\nelse{name='排气';color='#10b981';sub='排气冲程 · 排气门开';}\nstrokeText.textContent=name;\nstrokeText.style.fill=color;\nstrokeBox.setAttribute('fill',color+'22');\nstrokeBox.setAttribute('stroke',color);\nmainLabel.textContent=name;\nmainLabel.style.color=color;\nsubLabel.textContent=sub;\nconst progress=(t%180)/180*100;\nphaseBar.setAttribute('width',(126*progress/100).toFixed(1));\nphaseBar.setAttribute('fill',color);\nphaseBar.setAttribute('opacity','0.3');\n}\nlet theta=0;\nfunction animate(){\ntheta=(theta+0.5)%720;\nconst t=theta%360;\nangleText.textContent=Math.floor(t)+'°';\nsetPiston(theta);\nsetValves(theta);\nsetSpark(theta);\nsetStroke(theta);\nrequestAnimationFrame(animate);\n}\nanimate();\n})();\n</script>\n</body>\n</html>",
+    "usage": {
+      "prompt_tokens": 4485,
+      "completion_tokens": 3787,
+      "total_tokens": 8272,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 4485
+    },
+    "finish_reason": "stop"
+  }
+]

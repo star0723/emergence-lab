@@ -1,0 +1,46 @@
+[
+  {
+    "task_id": "V-01",
+    "task_title": "鹈鹕骑自行车",
+    "condition": "B4Loop",
+    "generation_calls": 95,
+    "total_tokens": 385014,
+    "prompt_tokens": 315040,
+    "completion_tokens": 69974,
+    "html_size": 10852,
+    "complete": true,
+    "technical": {
+      "kind": "html_artifact",
+      "available": true,
+      "score": 100.0,
+      "technical_score": 100.0,
+      "quality_score": null,
+      "gate_passed": true,
+      "success": true,
+      "animated": true,
+      "console_errors": [],
+      "features": {
+        "html": 1,
+        "svg": 1,
+        "circle": 14,
+        "ellipse": 5,
+        "path": 15,
+        "line": 18,
+        "polygon": 0,
+        "animate": 5,
+        "animate_transform": 10,
+        "script": 0,
+        "css_keyframes": 0,
+        "css_animation": 0,
+        "css_transition": 0,
+        "image": 0,
+        "external_refs": 0
+      },
+      "animation_mechanism_count": 15,
+      "html_size": 10852,
+      "html_preview": "<html lang=\"en\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>鹈鹕骑行 · 循环动画</title>\n    <style>\n        body {\n            margin: 0;\n            min-height: 100vh;\n            display: flex;\n            align-items: center;\n            justify-content: center;\n            background: linear-gradient(145deg, #d4eafc 0%, #f2f9",
+      "reasons": []
+    },
+    "manual_score": 93
+  }
+]

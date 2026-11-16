@@ -1,0 +1,211 @@
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>四冲程发动机动画</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#f0f4f8;display:flex;justify-content:center;align-items:center;min-height:100vh;font-family:system-ui,'Segoe UI',Roboto,sans-serif}
+.card{background:#fff;border-radius:24px;padding:20px 20px 28px;box-shadow:0 12px 32px rgba(0,0,0,.12);max-width:720px;width:100%}
+.title{text-align:center;font-weight:700;font-size:1.5rem;color:#1e293b;letter-spacing:1px;margin-bottom:6px}
+svg{width:100%;height:auto;display:block;background:#f8fafc;border-radius:16px}
+.stroke-label{text-align:center;font-size:1.9rem;font-weight:800;margin-top:10px;letter-spacing:2px;transition:color .3s}
+.stroke-sub{text-align:center;font-size:.85rem;color:#64748b;margin-top:2px}
+.legend{display:flex;justify-content:center;gap:16px;margin-top:14px;flex-wrap:wrap}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:.75rem;color:#334155}
+.dot{width:12px;height:12px;border-radius:3px}
+</style>
+</head>
+<body>
+<div class="card">
+<div class="title">⚙️ 四冲程发动机</div>
+<svg viewBox="0 0 600 440" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="metal" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0%" stop-color="#d1d5db"/>
+<stop offset="100%" stop-color="#9ca3af"/>
+</linearGradient>
+<linearGradient id="pistonGrad" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0%" stop-color="#e5e7eb"/>
+<stop offset="100%" stop-color="#b0b5bc"/>
+</linearGradient>
+<filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+<feGaussianBlur stdDeviation="4" result="b"/>
+<feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+</filter>
+</defs>
+<rect width="600" height="440" fill="#f1f5f9" rx="12"/>
+<text x="300" y="30" text-anchor="middle" font-size="13" fill="#64748b" font-weight="600">曲轴角度 θ = <tspan id="angleText">0°</tspan></text>
+<rect x="180" y="80" width="120" height="230" rx="8" fill="#cbd5e1" stroke="#475569" stroke-width="2.5"/>
+<rect x="195" y="95" width="90" height="200" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+<g id="intakeGroup">
+<rect x="172" y="68" width="12" height="30" rx="3" fill="#64748b" stroke="#1e293b" stroke-width="1.5"/>
+<circle cx="178" cy="66" r="7" fill="#475569" stroke="#1e293b" stroke-width="1.5"/>
+<line x1="178" y1="66" x2="178" y2="95" stroke="#334155" stroke-width="3"/>
+<path id="intakeDisc" d="M166,95 L190,95 L186,105 L170,105 Z" fill="#94a3b8" stroke="#1e293b" stroke-width="1.5"/>
+</g>
+<g id="exhaustGroup">
+<rect x="296" y="68" width="12" height="30" rx="3" fill="#64748b" stroke="#1e293b" stroke-width="1.5"/>
+<circle cx="302" cy="66" r="7" fill="#475569" stroke="#1e293b" stroke-width="1.5"/>
+<line x1="302" y1="66" x2="302" y2="95" stroke="#334155" stroke-width="3"/>
+<path id="exhaustDisc" d="M290,95 L314,95 L310,105 L294,105 Z" fill="#94a3b8" stroke="#1e293b" stroke-width="1.5"/>
+</g>
+<g id="sparkGroup">
+<circle id="sparkGlow" cx="240" cy="100" r="10" fill="#fbbf24" opacity="0" filter="url(#glow)"/>
+<path id="sparkCore" d="M236,96 L244,104 M244,96 L236,104" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round" opacity="0"/>
+<rect x="236" y="88" width="8" height="12" rx="2" fill="#f59e0b" opacity="0.8"/>
+</g>
+<g id="pistonGroup">
+<rect id="pistonHead" x="195" y="270" width="90" height="28" rx="4" fill="url(#pistonGrad)" stroke="#475569" stroke-width="2"/>
+<rect id="pistonRing1" x="195" y="272" width="90" height="4" rx="1" fill="#475569"/>
+<rect id="pistonRing2" x="195" y="280" width="90" height="4" rx="1" fill="#475569"/>
+<line id="conrod" x1="240" y1="298" x2="240" y2="370" stroke="#64748b" stroke-width="7" stroke-linecap="round"/>
+<circle id="wristPin" cx="240" cy="298" r="6" fill="#475569" stroke="#1e293b" stroke-width="1.5"/>
+</g>
+<g id="crankGroup">
+<circle cx="240" cy="380" r="14" fill="url(#metal)" stroke="#1e293b" stroke-width="2"/>
+<circle cx="240" cy="380" r="4" fill="#1e293b"/>
+<line id="crankArm" x1="240" y1="380" x2="240" y2="370" stroke="#475569" stroke-width="8" stroke-linecap="round"/>
+</g>
+<g id="flywheelGroup">
+<circle cx="240" cy="380" r="38" fill="none" stroke="#94a3b8" stroke-width="3" stroke-dasharray="6 4"/>
+<circle cx="240" cy="380" r="30" fill="none" stroke="#cbd5e1" stroke-width="2"/>
+<circle cx="240" cy="380" r="5" fill="#64748b"/>
+<line x1="240" y1="350" x2="240" y2="342" stroke="#64748b" stroke-width="3" stroke-linecap="round"/>
+</g>
+<text x="240" y="425" text-anchor="middle" font-size="11" fill="#64748b">曲轴</text>
+<text x="178" y="55" text-anchor="middle" font-size="10" fill="#475569" font-weight="600">进气</text>
+<text x="302" y="55" text-anchor="middle" font-size="10" fill="#475569" font-weight="600">排气</text>
+<text x="240" y="75" text-anchor="middle" font-size="10" fill="#b45309" font-weight="700">火花塞</text>
+<rect x="420" y="80" width="150" height="260" rx="10" fill="#eef2f7" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="495" y="105" text-anchor="middle" font-size="13" fill="#334155" font-weight="700">冲程状态</text>
+<rect id="strokeBox" x="430" y="118" width="130" height="42" rx="8" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/>
+<text id="strokeText" x="495" y="145" text-anchor="middle" font-size="15" font-weight="700" fill="#1e293b">进气</text>
+<text x="495" y="180" text-anchor="middle" font-size="11" fill="#64748b">当前阶段</text>
+<g id="phaseIndicators">
+<rect x="430" y="195" width="130" height="28" rx="6" fill="#fff" stroke="#e2e8f0"/>
+<rect id="phaseBar" x="432" y="197" width="126" height="24" rx="5" fill="#3b82f6" opacity="0.25"/>
+<text x="495" y="215" text-anchor="middle" font-size="11" fill="#334155" font-weight="600">0%</text>
+</g>
+<text x="495" y="250" text-anchor="middle" font-size="10" fill="#64748b">气门状态</text>
+<text id="intakeState" x="495" y="270" text-anchor="middle" font-size="11" fill="#059669" font-weight="600">进气门: 开</text>
+<text id="exhaustState" x="495" y="290" text-anchor="middle" font-size="11" fill="#dc2626" font-weight="600">排气门: 关</text>
+<text id="sparkState" x="495" y="310" text-anchor="middle" font-size="11" fill="#d97706" font-weight="600">火花: 待命</text>
+<text x="495" y="335" text-anchor="middle" font-size="10" fill="#94a3b8">θ: 0°-180° 进气</text>
+<text x="495" y="350" text-anchor="middle" font-size="10" fill="#94a3b8">θ: 180°-360° 压缩</text>
+<text x="495" y="365" text-anchor="middle" font-size="10" fill="#94a3b8">θ: 360°-540° 做功</text>
+<text x="495" y="380" text-anchor="middle" font-size="10" fill="#94a3b8">θ: 540°-720° 排气</text>
+</svg>
+<div class="stroke-label" id="mainStrokeLabel">进气</div>
+<div class="stroke-sub" id="strokeSubLabel">吸气冲程 · 进气门开</div>
+<div class="legend">
+<div class="legend-item"><div class="dot" style="background:#3b82f6"></div>进气</div>
+<div class="legend-item"><div class="dot" style="background:#f59e0b"></div>压缩</div>
+<div class="legend-item"><div class="dot" style="background:#ef4444"></div>做功</div>
+<div class="legend-item"><div class="dot" style="background:#10b981"></div>排气</div>
+</div>
+</div>
+<script>
+(function(){
+const svg=document.querySelector('svg');
+const NS="http://www.w3.org/2000/svg";
+const piston=document.getElementById('pistonHead');
+const ring1=document.getElementById('pistonRing1');
+const ring2=document.getElementById('pistonRing2');
+const conrod=document.getElementById('conrod');
+const wrist=document.getElementById('wristPin');
+const crankArm=document.getElementById('crankArm');
+const intakeDisc=document.getElementById('intakeDisc');
+const exhaustDisc=document.getElementById('exhaustDisc');
+const sparkGlow=document.getElementById('sparkGlow');
+const sparkCore=document.getElementById('sparkCore');
+const angleText=document.getElementById('angleText');
+const strokeText=document.getElementById('strokeText');
+const strokeBox=document.getElementById('strokeBox');
+const phaseBar=document.getElementById('phaseBar');
+const intakeState=document.getElementById('intakeState');
+const exhaustState=document.getElementById('exhaustState');
+const sparkState=document.getElementById('sparkState');
+const mainLabel=document.getElementById('mainStrokeLabel');
+const subLabel=document.getElementById('strokeSubLabel');
+const R=30, L=72, CRANK_Y=380, PISTON_TOP=270;
+function getPistonY(theta){
+const rad=theta*Math.PI/180;
+const y=-R*Math.cos(rad)+Math.sqrt(L*L-R*R*Math.sin(rad)*Math.sin(rad));
+return y;
+}
+function setPiston(theta){
+const y=getPistonY(theta);
+const py=PISTON_TOP+(R-y);
+piston.setAttribute('y',py);
+ring1.setAttribute('y',py+2);
+ring2.setAttribute('y',py+10);
+const rodTop=py+28;
+conrod.setAttribute('y1',rodTop);
+conrod.setAttribute('y2',CRANK_Y-14);
+wrist.setAttribute('cy',rodTop);
+const crankAngle=theta*Math.PI/180;
+const cx=240+R*Math.sin(crankAngle);
+const cy=CRANK_Y+R*Math.cos(crankAngle);
+crankArm.setAttribute('x2',cx);
+crankArm.setAttribute('y2',cy);
+}
+function setValves(theta){
+const t=theta%360;
+let intakeOpen=0, exhaustOpen=0;
+if(t>=0&&t<180) intakeOpen=1;
+if(theta>=540&&theta<720) exhaustOpen=1;
+const openDist=8;
+const intakeY=intakeOpen?openDist:0;
+const exhaustY=exhaustOpen?openDist:0;
+intakeDisc.setAttribute('transform','translate(0,'+intakeY+')');
+exhaustDisc.setAttribute('transform','translate(0,'+exhaustY+')');
+intakeState.textContent='进气门: '+(intakeOpen?'开':'关');
+intakeState.style.color=intakeOpen?'#059669':'#94a3b8';
+exhaustState.textContent='排气门: '+(exhaustOpen?'开':'关');
+exhaustState.style.color=exhaustOpen?'#dc2626':'#94a3b8';
+}
+function setSpark(theta){
+const t=theta%360;
+const isFire=(t>=350&&t<=370);
+const opacity=isFire?1:0;
+sparkGlow.setAttribute('opacity',opacity*0.9);
+sparkCore.setAttribute('opacity',opacity);
+sparkState.textContent='火花: '+(isFire?'点火!':'待命');
+sparkState.style.color=isFire?'#f59e0b':'#94a3b8';
+}
+function setStroke(theta){
+const t=theta%360;
+let name,color,sub;
+if(t<180){name='进气';color='#3b82f6';sub='吸气冲程 · 进气门开';}
+else if(t<360){name='压缩';color='#f59e0b';sub='压缩冲程 · 气门关闭';}
+else if(t<540){name='做功';color='#ef4444';sub='做功冲程 · 火花点火';}
+else{name='排气';color='#10b981';sub='排气冲程 · 排气门开';}
+strokeText.textContent=name;
+strokeText.style.fill=color;
+strokeBox.setAttribute('fill',color+'22');
+strokeBox.setAttribute('stroke',color);
+mainLabel.textContent=name;
+mainLabel.style.color=color;
+subLabel.textContent=sub;
+const progress=(t%180)/180*100;
+phaseBar.setAttribute('width',(126*progress/100).toFixed(1));
+phaseBar.setAttribute('fill',color);
+phaseBar.setAttribute('opacity','0.3');
+}
+let theta=0;
+function animate(){
+theta=(theta+0.5)%720;
+const t=theta%360;
+angleText.textContent=Math.floor(t)+'°';
+setPiston(theta);
+setValves(theta);
+setSpark(theta);
+setStroke(theta);
+requestAnimationFrame(animate);
+}
+animate();
+})();
+</script>
+</body>
+</html>

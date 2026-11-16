@@ -1,0 +1,131 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>鹈鹕骑自行车 · 循环动画</title>
+    <style>
+        body { margin: 0; min-height: 100vh; display: flex; justify-content: center; align-items: center; background: #e6f7ff; }
+        svg { width: 100%; max-width: 700px; height: auto; display: block; background: #d9f0ff; border-radius: 40px; box-shadow: 0 12px 24px rgba(0,0,0,0.15); }
+    </style>
+</head>
+<body>
+<svg viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg">
+    <rect x="0" y="420" width="800" height="80" fill="#b0d9b0" rx="10"/>
+    <line x1="0" y1="420" x2="800" y2="420" stroke="#7fb07f" stroke-width="4"/>
+
+    <!-- 后轮 (左侧) -->
+    <g>
+        <circle cx="260" cy="360" r="55" fill="none" stroke="#333" stroke-width="6"/>
+        <circle cx="260" cy="360" r="8" fill="#555"/>
+        <g>
+            <animateTransform attributeName="transform" type="rotate" from="0 260 360" to="360 260 360" dur="1.2s" repeatCount="indefinite"/>
+            <line x1="260" y1="305" x2="260" y2="415" stroke="#666" stroke-width="3"/>
+            <line x1="205" y1="360" x2="315" y2="360" stroke="#666" stroke-width="3"/>
+            <line x1="220" y1="320" x2="300" y2="400" stroke="#666" stroke-width="3"/>
+            <line x1="300" y1="320" x2="220" y2="400" stroke="#666" stroke-width="3"/>
+        </g>
+    </g>
+
+    <!-- 前轮 (右侧) -->
+    <g>
+        <circle cx="540" cy="360" r="55" fill="none" stroke="#333" stroke-width="6"/>
+        <circle cx="540" cy="360" r="8" fill="#555"/>
+        <g>
+            <animateTransform attributeName="transform" type="rotate" from="0 540 360" to="360 540 360" dur="1.2s" repeatCount="indefinite"/>
+            <line x1="540" y1="305" x2="540" y2="415" stroke="#666" stroke-width="3"/>
+            <line x1="485" y1="360" x2="595" y2="360" stroke="#666" stroke-width="3"/>
+            <line x1="500" y1="320" x2="580" y2="400" stroke="#666" stroke-width="3"/>
+            <line x1="580" y1="320" x2="500" y2="400" stroke="#666" stroke-width="3"/>
+        </g>
+    </g>
+
+    <!-- 车架 (含前叉) 简洁线条 -->
+    <g stroke="#2c3e50" stroke-width="7" stroke-linecap="round" fill="none">
+        <line x1="260" y1="360" x2="400" y2="360"/>
+        <line x1="400" y1="360" x2="540" y2="360"/>
+        <line x1="260" y1="360" x2="340" y2="290"/>
+        <line x1="340" y1="290" x2="400" y2="360"/>
+        <line x1="400" y1="360" x2="500" y2="270"/>
+        <line x1="500" y1="270" x2="540" y2="360"/>
+        <line x1="480" y1="260" x2="520" y2="260" stroke-width="8"/>
+    </g>
+
+    <!-- 链条 (传动) 闭合路径 -->
+    <path d="M260 360 L400 360 L540 360" fill="none" stroke="#777" stroke-width="3" stroke-dasharray="6 4"/>
+
+    <!-- 坐垫 -->
+    <ellipse cx="340" cy="275" rx="28" ry="12" fill="#8B4513" stroke="#5a2e0c" stroke-width="3"/>
+
+    <!-- 脚踏曲柄 + 脚踏板 (中轴) 旋转 + 腿部连接 -->
+    <g>
+        <circle cx="400" cy="360" r="12" fill="#444"/>
+        <g>
+            <animateTransform attributeName="transform" type="rotate" from="0 400 360" to="360 400 360" dur="1.2s" repeatCount="indefinite"/>
+            <!-- 曲柄臂 -->
+            <line x1="400" y1="360" x2="370" y2="330" stroke="#333" stroke-width="6"/>
+            <line x1="400" y1="360" x2="430" y2="390" stroke="#333" stroke-width="6"/>
+            <!-- 脚踏板 -->
+            <rect x="355" y="320" width="30" height="12" rx="4" fill="#666" transform="rotate(-30 370 330)"/>
+            <rect x="415" y="385" width="30" height="12" rx="4" fill="#666" transform="rotate(-30 430 390)"/>
+            <!-- 鹈鹕腿 (连接身体与踏板) 腿部随曲柄旋转，但身体有独立平移，视觉上腿会拉长，这里用弹性连接 -->
+            <g stroke="#b09a7a" stroke-width="6" stroke-linecap="round" fill="none">
+                <line x1="370" y1="330" x2="360" y2="290"/>
+                <line x1="430" y1="390" x2="420" y2="310"/>
+            </g>
+        </g>
+    </g>
+
+    <!-- 鹈鹕主体 (身体起伏与曲柄同步) 腿部与身体分离，但用腿连接点 -->
+    <g>
+        <g>
+            <animateTransform attributeName="transform" type="translate" values="0 0; 0 -8; 0 0; 0 8; 0 0" dur="1.2s" repeatCount="indefinite"/>
+            <!-- 尾羽 -->
+            <path d="M340 290 Q315 315 330 335 Q350 320 350 300 Z" fill="#e8d5b8" stroke="#b09a7a" stroke-width="3"/>
+            <!-- 躯干 -->
+            <ellipse cx="380" cy="280" rx="48" ry="34" fill="#f5e6d0" stroke="#b09a7a" stroke-width="4"/>
+            <!-- 翅膀 (扇动, 根部在躯干上方) 旋转中心与翅膀根部重合 -->
+            <g>
+                <animateTransform attributeName="transform" type="rotate" values="-25 380 260; 25 380 260; -25 380 260" dur="1.2s" repeatCount="indefinite"/>
+                <!-- 主翼 根部在380,260 -->
+                <path d="M380 260 Q420 210 480 230 Q460 270 400 275 Z" fill="#e0c8a8" stroke="#a08060" stroke-width="4"/>
+                <!-- 副翼 (层次) -->
+                <path d="M380 265 Q430 220 485 240 Q465 275 405 278 Z" fill="#d4b896" stroke="#a08060" stroke-width="3" opacity="0.8"/>
+            </g>
+            <!-- 头 + 脖子 -->
+            <circle cx="435" cy="225" r="24" fill="#f5e6d0" stroke="#b09a7a" stroke-width="4"/>
+            <!-- 眼睛 -->
+            <circle cx="443" cy="220" r="5" fill="#222"/>
+            <circle cx="445" cy="218" r="2" fill="white"/>
+            <!-- 长喙 + 喉囊 -->
+            <g>
+                <path d="M455 225 Q510 215 540 220 Q510 230 455 233 Z" fill="#f0c060" stroke="#b08030" stroke-width="3"/>
+                <path d="M455 233 Q495 245 525 255 Q495 265 455 250 Z" fill="#f8b080" stroke="#b08030" stroke-width="3"/>
+                <path d="M465 245 Q480 265 495 255 Q485 250 470 243 Z" fill="#f8b080" stroke="#c09050" stroke-width="2"/>
+            </g>
+            <!-- 头顶小羽冠 -->
+            <path d="M425 205 Q430 195 440 200 Q435 210 425 205 Z" fill="#e0c090"/>
+            <!-- 腿部连接点 (与曲柄腿视觉衔接) 身体内画腿根 -->
+            <circle cx="360" cy="290" r="6" fill="#b09a7a"/>
+            <circle cx="420" cy="310" r="6" fill="#b09a7a"/>
+        </g>
+    </g>
+
+    <!-- 动态地面线条 -->
+    <g stroke="#7fb07f" stroke-width="3" stroke-dasharray="20 30">
+        <line x1="0" y1="430" x2="800" y2="430">
+            <animate attributeName="stroke-dashoffset" from="0" to="-100" dur="1.2s" repeatCount="indefinite"/>
+        </line>
+    </g>
+
+    <!-- 云朵 -->
+    <g fill="#ffffff" opacity="0.8">
+        <circle cx="150" cy="100" r="25"/>
+        <circle cx="180" cy="90" r="30"/>
+        <circle cx="210" cy="100" r="25"/>
+        <circle cx="620" cy="130" r="20"/>
+        <circle cx="650" cy="120" r="28"/>
+        <circle cx="680" cy="130" r="20"/>
+    </g>
+</svg>
+</body>
+</html>

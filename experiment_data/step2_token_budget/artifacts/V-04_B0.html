@@ -1,0 +1,265 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>四冲程发动机 · 内联SVG循环</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #1a1e24; display: flex; justify-content: center; align-items: center; min-height: 100vh; font-family: system-ui, 'Segoe UI', Roboto, sans-serif; }
+        .engine-wrap { background: #0f1218; border-radius: 2rem; padding: 1.5rem 2rem 2rem; box-shadow: 0 20px 40px rgba(0,0,0,0.6); }
+        svg { display: block; width: 720px; height: 540px; }
+        .sub-label { font-size: 11px; fill: #8b9bb4; }
+        .stroke-tag { font-size: 20px; font-weight: 800; fill: #ffd966; text-shadow: 0 2px 6px #00000080; }
+        .part-name { font-size: 11px; fill: #b7c9e2; }
+        .valve-stem { stroke: #aabacf; stroke-width: 4; stroke-linecap: round; }
+        .piston-body { fill: #7f8fa6; }
+        .rod { stroke: #a5b4c4; stroke-width: 7; stroke-linecap: round; }
+        .crank-disc { fill: #4b5b6b; }
+        .crank-pin { fill: #c0ccda; }
+        .flywheel { fill: #2d3945; stroke: #5b6c7e; stroke-width: 3; }
+        .dim { opacity: 0.2; }
+        .bright { opacity: 1; }
+    </style>
+</head>
+<body>
+<div class="engine-wrap">
+<svg viewBox="0 0 720 540" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+        <radialGradient id="flameGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fff7b0"/>
+            <stop offset="40%" stop-color="#ffb347"/>
+            <stop offset="100%" stop-color="#ff7b00" stop-opacity="0"/>
+        </radialGradient>
+        <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="4" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+    </defs>
+
+    <!-- 背景框架 -->
+    <rect x="30" y="20" width="660" height="500" rx="20" fill="#1b222c" stroke="#3a4a5a" stroke-width="2"/>
+
+    <!-- 气缸体 -->
+    <rect x="250" y="70" width="120" height="240" rx="10" fill="#2c3a47" stroke="#4a5d6e" stroke-width="3"/>
+    <rect x="260" y="80" width="100" height="220" rx="6" fill="#1d2a35" stroke="#3c4f5e" stroke-width="2"/>
+
+    <!-- 火花塞 (位于气缸顶部) -->
+    <g>
+        <rect x="294" y="52" width="32" height="20" rx="4" fill="#6b7b8c" stroke="#a0b4c8" stroke-width="2"/>
+        <polygon points="300,72 320,72 315,82 305,82" fill="#4a5a6a"/>
+        <circle cx="310" cy="86" r="5" fill="#ffd966" id="sparkTip" opacity="0"/>
+        <line x1="310" y1="86" x2="310" y2="98" stroke="#ffb347" stroke-width="3" opacity="0" id="sparkLine"/>
+    </g>
+
+    <!-- 进气门 (左侧) -->
+    <g id="intakeValve">
+        <rect x="220" y="82" width="28" height="14" rx="4" fill="#3c4a5a" stroke="#7c8fa3" stroke-width="2"/>
+        <line x1="234" y1="96" x2="234" y2="130" stroke="#aabacf" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="234" cy="132" r="10" fill="#1d2733" stroke="#8fa3b8" stroke-width="2" id="intakeDisc"/>
+        <path d="M206 88 Q220 84 228 88" fill="none" stroke="#7c8fa3" stroke-width="3"/>
+    </g>
+
+    <!-- 排气门 (右侧) -->
+    <g id="exhaustValve">
+        <rect x="372" y="82" width="28" height="14" rx="4" fill="#3c4a5a" stroke="#7c8fa3" stroke-width="2"/>
+        <line x1="386" y1="96" x2="386" y2="130" stroke="#aabacf" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="386" cy="132" r="10" fill="#1d2733" stroke="#8fa3b8" stroke-width="2" id="exhaustDisc"/>
+        <path d="M414 88 Q428 84 436 88" fill="none" stroke="#7c8fa3" stroke-width="3"/>
+    </g>
+
+    <!-- 活塞 (上下运动) -->
+    <g>
+        <rect x="268" y="230" width="84" height="40" rx="6" fill="#7f8fa6" stroke="#b0c4d8" stroke-width="2" class="piston-body" id="pistonRect"/>
+        <rect x="278" y="222" width="64" height="10" rx="3" fill="#5b6b7c"/>
+        <line x1="270" y1="240" x2="350" y2="240" stroke="#3a4a5a" stroke-width="3"/>
+        <line x1="270" y1="252" x2="350" y2="252" stroke="#3a4a5a" stroke-width="3"/>
+        <circle cx="310" cy="270" r="8" fill="#a0b4c8" stroke="#2d3a48" stroke-width="2" id="pistonPin"/>
+    </g>
+
+    <!-- 连杆 -->
+    <line x1="310" y1="270" x2="310" y2="360" stroke="#a5b4c4" stroke-width="10" stroke-linecap="round" class="rod" id="rodLine"/>
+
+    <!-- 曲轴组件 (旋转) -->
+    <g>
+        <circle cx="310" cy="400" r="45" fill="#4b5b6b" stroke="#6a7e92" stroke-width="4" class="crank-disc"/>
+        <circle cx="310" cy="400" r="15" fill="#1d2733"/>
+        <circle cx="310" cy="355" r="12" fill="#c0ccda" stroke="#2d3a48" stroke-width="2" class="crank-pin" id="crankPin"/>
+        <line x1="310" y1="400" x2="310" y2="355" stroke="#8fa3b8" stroke-width="8" stroke-linecap="round" id="crankArm"/>
+    </g>
+
+    <!-- 飞轮 (右侧) -->
+    <g>
+        <circle cx="440" cy="400" r="55" fill="#2d3945" stroke="#5b6c7e" stroke-width="6" class="flywheel"/>
+        <circle cx="440" cy="400" r="20" fill="#1d2733" stroke="#7c8fa3" stroke-width="3"/>
+        <circle cx="440" cy="400" r="8" fill="#a0b4c8"/>
+        <line x1="440" y1="345" x2="440" y2="455" stroke="#5b6c7e" stroke-width="4"/>
+        <line x1="385" y1="400" x2="495" y2="400" stroke="#5b6c7e" stroke-width="4"/>
+    </g>
+
+    <!-- 曲轴与飞轮连接轴 -->
+    <line x1="355" y1="400" x2="385" y2="400" stroke="#7c8fa3" stroke-width="10"/>
+
+    <!-- 冲程文字标注 (动态高亮) -->
+    <g font-family="system-ui, sans-serif">
+        <text x="120" y="180" class="stroke-tag" id="strokeLabel" text-anchor="middle" filter="url(#glow)">进气</text>
+        <text x="120" y="205" class="sub-label" text-anchor="middle" id="strokeSub">INTAKE</text>
+    </g>
+
+    <!-- 四个冲程指示块 (高亮当前) -->
+    <g transform="translate(60, 280)" font-family="system-ui, sans-serif">
+        <rect x="0" y="0" width="80" height="30" rx="8" fill="#1f2a36" stroke="#3a4a5a" stroke-width="1.5" id="indIntake"/>
+        <text x="40" y="20" text-anchor="middle" fill="#b7c9e2" font-size="14" font-weight="600" id="txtIntake">进气</text>
+
+        <rect x="0" y="45" width="80" height="30" rx="8" fill="#1f2a36" stroke="#3a4a5a" stroke-width="1.5" id="indCompress"/>
+        <text x="40" y="65" text-anchor="middle" fill="#b7c9e2" font-size="14" font-weight="600" id="txtCompress">压缩</text>
+
+        <rect x="0" y="90" width="80" height="30" rx="8" fill="#1f2a36" stroke="#3a4a5a" stroke-width="1.5" id="indPower"/>
+        <text x="40" y="110" text-anchor="middle" fill="#b7c9e2" font-size="14" font-weight="600" id="txtPower">做功</text>
+
+        <rect x="0" y="135" width="80" height="30" rx="8" fill="#1f2a36" stroke="#3a4a5a" stroke-width="1.5" id="indExhaust"/>
+        <text x="40" y="155" text-anchor="middle" fill="#b7c9e2" font-size="14" font-weight="600" id="txtExhaust">排气</text>
+    </g>
+
+    <!-- 零件名称小标签 -->
+    <text x="300" y="45" class="part-name" text-anchor="middle">火花塞</text>
+    <text x="190" y="150" class="part-name" text-anchor="middle" transform="rotate(-90 190 150)">进气门</text>
+    <text x="430" y="150" class="part-name" text-anchor="middle" transform="rotate(90 430 150)">排气门</text>
+    <text x="300" y="290" class="part-name" text-anchor="middle">活塞</text>
+    <text x="300" y="460" class="part-name" text-anchor="middle">曲轴</text>
+    <text x="480" y="460" class="part-name" text-anchor="middle">飞轮</text>
+
+    <!-- 火焰效果 (做功时显示) -->
+    <circle cx="310" cy="150" r="35" fill="url(#flameGrad)" opacity="0" id="flameEffect"/>
+
+    <!-- 用JS驱动精确时序 -->
+    <script type="text/javascript">
+        (function() {
+            const T = 4.0; // 周期秒
+            const svg = document.querySelector('svg');
+            const NS = 'http://www.w3.org/2000/svg';
+
+            // 元素引用
+            const intakeDisc = document.getElementById('intakeDisc');
+            const exhaustDisc = document.getElementById('exhaustDisc');
+            const sparkTip = document.getElementById('sparkTip');
+            const sparkLine = document.getElementById('sparkLine');
+            const flame = document.getElementById('flameEffect');
+            const strokeLabel = document.getElementById('strokeLabel');
+            const strokeSub = document.getElementById('strokeSub');
+            const indIntake = document.getElementById('indIntake');
+            const indCompress = document.getElementById('indCompress');
+            const indPower = document.getElementById('indPower');
+            const indExhaust = document.getElementById('indExhaust');
+            const txtIntake = document.getElementById('txtIntake');
+            const txtCompress = document.getElementById('txtCompress');
+            const txtPower = document.getElementById('txtPower');
+            const txtExhaust = document.getElementById('txtExhaust');
+            const pistonRect = document.getElementById('pistonRect');
+            const pistonPin = document.getElementById('pistonPin');
+            const rodLine = document.getElementById('rodLine');
+            const crankPin = document.getElementById('crankPin');
+            const crankArm = document.getElementById('crankArm');
+
+            // 初始状态
+            let phase = 0;
+
+            function update(timestamp) {
+                const time = (timestamp / 1000) % T;
+                const phasePos = time / T; // 0..1
+
+                // 曲轴角度 (0-2pi)
+                const angle = phasePos * 2 * Math.PI;
+                // 活塞位置: 上止点=270, 下止点=350 (y坐标)
+                const pistonY = 310 - 40 * Math.cos(angle); // 270~350
+                // 更新活塞矩形位置 (矩形高40, 中心在pistonY)
+                if (pistonRect) {
+                    pistonRect.setAttribute('y', pistonY - 20);
+                }
+                // 活塞销位置
+                if (pistonPin) {
+                    pistonPin.setAttribute('cy', pistonY);
+                }
+                // 连杆: 从活塞销到曲柄销
+                const pinX = 310 + 45 * Math.sin(angle);
+                const pinY = 400 - 45 * Math.cos(angle);
+                if (rodLine) {
+                    rodLine.setAttribute('x1', 310);
+                    rodLine.setAttribute('y1', pistonY);
+                    rodLine.setAttribute('x2', pinX);
+                    rodLine.setAttribute('y2', pinY);
+                }
+                // 曲柄销位置
+                if (crankPin) {
+                    crankPin.setAttribute('cx', pinX);
+                    crankPin.setAttribute('cy', pinY);
+                }
+                if (crankArm) {
+                    crankArm.setAttribute('x2', pinX);
+                    crankArm.setAttribute('y2', pinY);
+                }
+
+                // 冲程逻辑: 0-0.25进气, 0.25-0.5压缩, 0.5-0.75做功, 0.75-1排气
+                let stroke = 'intake';
+                if (phasePos < 0.25) stroke = 'intake';
+                else if (phasePos < 0.5) stroke = 'compress';
+                else if (phasePos < 0.75) stroke = 'power';
+                else stroke = 'exhaust';
+
+                // 更新冲程标签
+                const strokeNames = { intake: ['进气', 'INTAKE'], compress: ['压缩', 'COMPRESS'], power: ['做功', 'POWER'], exhaust: ['排气', 'EXHAUST'] };
+                if (strokeLabel) strokeLabel.textContent = strokeNames[stroke][0];
+                if (strokeSub) strokeSub.textContent = strokeNames[stroke][1];
+
+                // 高亮指示块
+                const inds = { intake: indIntake, compress: indCompress, power: indPower, exhaust: indExhaust };
+                const txts = { intake: txtIntake, compress: txtCompress, power: txtPower, exhaust: txtExhaust };
+                for (let s in inds) {
+                    if (inds[s]) {
+                        if (s === stroke) {
+                            inds[s].setAttribute('fill', '#3a4a5a');
+                            inds[s].setAttribute('stroke', '#ffb347');
+                            inds[s].setAttribute('stroke-width', '3');
+                            txts[s].setAttribute('fill', '#ffd966');
+                        } else {
+                            inds[s].setAttribute('fill', '#1f2a36');
+                            inds[s].setAttribute('stroke', '#3a4a5a');
+                            inds[s].setAttribute('stroke-width', '1.5');
+                            txts[s].setAttribute('fill', '#b7c9e2');
+                        }
+                    }
+                }
+
+                // 气门开闭: 进气门在进气冲程开, 排气门在排气冲程开
+                // 进气门: 开 (下移) 在进气冲程; 关 (上移) 其他
+                const intakeOpen = (stroke === 'intake');
+                const exhaustOpen = (stroke === 'exhaust');
+                if (intakeDisc) {
+                    intakeDisc.setAttribute('cy', intakeOpen ? 142 : 132);
+                }
+                if (exhaustDisc) {
+                    exhaustDisc.setAttribute('cy', exhaustOpen ? 142 : 132);
+                }
+
+                // 火花塞点火: 压缩冲程结束 (phasePos 接近 0.5) 时点火
+                // 在 0.48~0.52 区间显示火花
+                const sparkActive = (phasePos > 0.47 && phasePos < 0.53);
+                if (sparkTip) sparkTip.setAttribute('opacity', sparkActive ? 1 : 0);
+                if (sparkLine) sparkLine.setAttribute('opacity', sparkActive ? 1 : 0);
+
+                // 火焰效果: 做功冲程前半段 (0.5~0.65) 显示
+                const flameActive = (phasePos > 0.5 && phasePos < 0.65);
+                if (flame) flame.setAttribute('opacity', flameActive ? 0.9 : 0);
+            }
+
+            // 动画循环
+            function animate(timestamp) {
+                update(timestamp);
+                requestAnimationFrame(animate);
+            }
+            requestAnimationFrame(animate);
+        })();
+    </script>
+</svg>
+</div>
+</body>
+</html>

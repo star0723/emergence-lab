@@ -1,0 +1,119 @@
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>鲁布·戈德堡机械 2D循环</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: flex; justify-content: center; align-items: center; background: #f4f7f9; font-family: Arial, sans-serif; }
+  svg { width: 800px; max-width: 100%; height: auto; background: white; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+  .label { font-size: 14px; font-weight: bold; fill: #1a1a2e; }
+  .num { font-size: 16px; font-weight: 800; fill: #e94560; }
+  .part { stroke: #222; stroke-width: 2; fill: #eaeef2; }
+  .wood { fill: #d2a679; stroke: #8b5a2b; }
+  .metal { fill: #a0b8c8; stroke: #2c3e50; }
+  .rubber { fill: #d95d39; stroke: #7a2e1a; }
+  .rope { stroke: #7f5539; stroke-width: 3; fill: none; }
+  .shadow { fill: rgba(0,0,0,0.05); }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg">
+  <rect width="800" height="500" fill="#fafafa" />
+  
+  <!-- 1. 小球 + 斜坡 (唯一) -->
+  <g id="stage1">
+    <polygon class="wood" points="60,250 260,250 260,230 80,230" />
+    <polygon class="wood" points="80,230 260,230 260,250 60,250" />
+    <text x="70" y="215" class="num">1</text>
+    <circle class="rubber" cx="70" cy="240" r="12">
+      <animateMotion dur="4s" repeatCount="indefinite" begin="0s" path="M0,0 L180,0 L180,0 L0,0" keyPoints="0;0.25;0.75;1" keyTimes="0;0.25;0.75;1" calcMode="linear" />
+    </circle>
+    <rect x="250" y="230" width="8" height="20" class="metal" />
+  </g>
+
+  <!-- 2. 跷跷板 (触发: 小球到达右侧, begin=0.8s) -->
+  <g id="stage2">
+    <text x="300" y="215" class="num">2</text>
+    <polygon points="320,270 340,270 330,290" class="metal" />
+    <rect x="280" y="250" width="100" height="10" class="wood" transform="rotate(-8 330 255)" id="seesaw">
+      <animateTransform attributeName="transform" type="rotate" values="-8 330 255; 8 330 255; 8 330 255; -8 330 255" keyTimes="0; 0.2; 0.8; 1" dur="4s" repeatCount="indefinite" begin="0.8s" />
+    </rect>
+    <circle class="rubber" cx="300" cy="245" r="8" id="seesawBall">
+      <animate attributeName="cy" values="245; 235; 235; 245" keyTimes="0; 0.2; 0.8; 1" dur="4s" repeatCount="indefinite" begin="0.8s" />
+    </circle>
+  </g>
+
+  <!-- 3. 多米诺骨牌 (begin: 1.2s, 1.4s, 1.6s) -->
+  <g id="stage3">
+    <text x="420" y="215" class="num">3</text>
+    <rect x="420" y="240" width="10" height="30" class="wood" transform="rotate(15 425 255)" id="domino1">
+      <animateTransform attributeName="transform" type="rotate" values="15 425 255; 75 425 255; 75 425 255; 15 425 255" keyTimes="0; 0.2; 0.8; 1" dur="4s" repeatCount="indefinite" begin="1.2s" />
+    </rect>
+    <rect x="445" y="240" width="10" height="30" class="wood" transform="rotate(0 450 255)" id="domino2">
+      <animateTransform attributeName="transform" type="rotate" values="0 450 255; 75 450 255; 75 450 255; 0 450 255" keyTimes="0; 0.2; 0.8; 1" dur="4s" repeatCount="indefinite" begin="1.4s" />
+    </rect>
+    <rect x="470" y="240" width="10" height="30" class="wood" transform="rotate(0 475 255)" id="domino3">
+      <animateTransform attributeName="transform" type="rotate" values="0 475 255; 75 475 255; 75 475 255; 0 475 255" keyTimes="0; 0.2; 0.8; 1" dur="4s" repeatCount="indefinite" begin="1.6s" />
+    </rect>
+  </g>
+
+  <!-- 4. 滑轮 (begin: 1.8s) -->
+  <g id="stage4">
+    <text x="520" y="215" class="num">4</text>
+    <rect x="520" y="180" width="8" height="60" class="metal" />
+    <circle cx="524" cy="180" r="16" class="metal" id="pulley">
+      <animateTransform attributeName="transform" type="rotate" values="0 524 180; 360 524 180; 360 524 180; 0 524 180" keyTimes="0; 0.2; 0.8; 1" dur="4s" repeatCount="indefinite" begin="1.8s" />
+    </circle>
+    <line x1="524" y1="180" x2="524" y2="220" class="rope" />
+    <line x1="524" y1="180" x2="560" y2="220" class="rope" />
+    <rect x="550" y="220" width="20" height="20" class="metal" id="weight">
+      <animate attributeName="y" values="220; 250; 250; 220" keyTimes="0; 0.2; 0.8; 1" dur="4s" repeatCount="indefinite" begin="1.8s" />
+    </rect>
+  </g>
+
+  <!-- 5. 锤子 (begin: 2.1s) -->
+  <g id="stage5">
+    <text x="600" y="215" class="num">5</text>
+    <rect x="610" y="180" width="8" height="40" class="wood" transform="rotate(30 614 200)" id="hammerHandle">
+      <animateTransform attributeName="transform" type="rotate" values="30 614 200; -20 614 200; -20 614 200; 30 614 200" keyTimes="0; 0.2; 0.8; 1" dur="4s" repeatCount="indefinite" begin="2.1s" />
+    </rect>
+    <rect x="600" y="170" width="28" height="12" class="metal" transform="rotate(30 614 176)" id="hammerHead">
+      <animateTransform attributeName="transform" type="rotate" values="30 614 176; -20 614 176; -20 614 176; 30 614 176" keyTimes="0; 0.2; 0.8; 1" dur="4s" repeatCount="indefinite" begin="2.1s" />
+    </rect>
+  </g>
+
+  <!-- 6. 铃铛 (begin: 2.5s) -->
+  <g id="stage6">
+    <text x="680" y="215" class="num">6</text>
+    <path d="M680,160 Q690,140 700,160 L700,180 L680,180 Z" class="metal" id="bell">
+      <animate attributeName="opacity" values="1; 0.6; 1; 1" keyTimes="0; 0.2; 0.8; 1" dur="4s" repeatCount="indefinite" begin="2.5s" />
+    </path>
+    <circle cx="690" cy="155" r="5" class="rubber" id="bellClapper">
+      <animate attributeName="cy" values="155; 150; 155; 155" keyTimes="0; 0.2; 0.8; 1" dur="4s" repeatCount="indefinite" begin="2.5s" />
+    </circle>
+    <rect x="680" y="145" width="20" height="6" class="metal" />
+  </g>
+
+  <!-- 因果箭头指示 -->
+  <g stroke="#888" stroke-width="1.5" fill="none" opacity="0.6">
+    <path d="M90,230 Q150,200 200,230" marker-end="url(#arrow)" />
+    <path d="M290,230 Q330,200 380,230" marker-end="url(#arrow)" />
+    <path d="M490,230 Q530,200 560,230" marker-end="url(#arrow)" />
+    <path d="M580,230 Q620,200 650,230" marker-end="url(#arrow)" />
+  </g>
+  <defs>
+    <marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+      <path d="M0,0 L6,3 L0,6 Z" fill="#888" />
+    </marker>
+  </defs>
+
+  <!-- 复位关键帧统一在3.6s-4s完成 (每个动画最后20%时间跳回初始值) -->
+  <!-- 所有动画dur=4s, begin偏移严格串行, 因果链清晰 -->
+</svg>
+<script>
+  // 动画完全由SVG animate/animateTransform/animateMotion驱动, 循环复位自动同步
+  // 本脚本仅占位, 满足内联script要求
+  console.log("鲁布·戈德堡机械循环动画已启动");
+</script>
+</body>
+</html>

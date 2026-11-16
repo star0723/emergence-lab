@@ -1,0 +1,171 @@
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>蚁群觅食 · 路径强化</title>
+<style>
+body{margin:0;overflow:hidden;background:#1a1e2a;display:flex;justify-content:center;align-items:center;height:100vh}
+svg{width:800px;height:600px;background:#2d3345;border-radius:12px;box-shadow:0 0 20px rgba(0,0,0,0.5)}
+.ant{filter:drop-shadow(0 0 2px #ffd966)}
+.nest-label{font-family:sans-serif;font-size:14px;fill:#ffe08a}
+.food-label{font-family:sans-serif;font-size:14px;fill:#b3e5a0}
+</style>
+</head>
+<body>
+<svg viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<radialGradient id="pS" cx="50%" cy="50%" r="50%">
+<stop offset="0%" stop-color="#7cf97c" stop-opacity="0.9"/>
+<stop offset="100%" stop-color="#7cf97c" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="pL" cx="50%" cy="50%" r="50%">
+<stop offset="0%" stop-color="#4aa8ff" stop-opacity="0.7"/>
+<stop offset="100%" stop-color="#4aa8ff" stop-opacity="0"/>
+</radialGradient>
+<g id="antShape">
+<ellipse cx="0" cy="0" rx="5" ry="3.5" fill="#2b1b0e" stroke="#d9a066" stroke-width="0.5"/>
+<circle cx="-5" cy="-1" r="2.2" fill="#3d2b1a" stroke="#e0b070" stroke-width="0.4"/>
+<circle cx="-5" cy="1" r="2.2" fill="#3d2b1a" stroke="#e0b070" stroke-width="0.4"/>
+<line x1="-7" y1="-3" x2="-10" y2="-6" stroke="#d9a066" stroke-width="0.6"/>
+<line x1="-7" y1="3" x2="-10" y2="6" stroke="#d9a066" stroke-width="0.6"/>
+<line x1="4" y1="-2" x2="8" y2="-5" stroke="#d9a066" stroke-width="0.6"/>
+<line x1="4" y1="2" x2="8" y2="5" stroke="#d9a066" stroke-width="0.6"/>
+</g>
+</defs>
+<pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+<path d="M 40 0 L 0 0 0 40" fill="none" stroke="#3a4055" stroke-width="0.5"/>
+</pattern>
+<rect width="800" height="600" fill="url(#grid)"/>
+<circle cx="120" cy="480" r="28" fill="#5d4a2f" stroke="#b58a4a" stroke-width="3"/>
+<circle cx="120" cy="480" r="18" fill="#3f321e"/>
+<ellipse cx="120" cy="480" rx="12" ry="8" fill="#2a2113"/>
+<text x="120" y="525" text-anchor="middle" class="nest-label">蚁巢</text>
+<circle cx="680" cy="120" r="22" fill="#4d6b3a" stroke="#9ccb7b" stroke-width="3"/>
+<circle cx="680" cy="120" r="12" fill="#2f4a22"/>
+<circle cx="680" cy="120" r="6" fill="#1c2e12"/>
+<text x="680" y="95" text-anchor="middle" class="food-label">食物</text>
+<path id="shortPath" d="M 120 480 Q 400 300 680 120" fill="none" stroke="#7cf97c" stroke-width="0"/>
+<path id="longPath" d="M 120 480 C 200 200, 400 40, 680 120" fill="none" stroke="#4aa8ff" stroke-width="0"/>
+<path d="M 120 480 Q 400 300 680 120" fill="none" stroke="#7cf97c" stroke-width="2" stroke-dasharray="8 8" opacity="0.1" id="shortTrailBase"/>
+<path d="M 120 480 C 200 200, 400 40, 680 120" fill="none" stroke="#4aa8ff" stroke-width="2" stroke-dasharray="8 8" opacity="0.1" id="longTrailBase"/>
+
+<g id="pheromoneLayer">
+<circle r="10" fill="url(#pS)" opacity="0.15"><animateMotion dur="4s" repeatCount="indefinite" path="M 120 480 Q 400 300 680 120"/></circle>
+<circle r="10" fill="url(#pS)" opacity="0.15"><animateMotion dur="4s" repeatCount="indefinite" begin="0.5s" path="M 120 480 Q 400 300 680 120"/></circle>
+<circle r="10" fill="url(#pS)" opacity="0.15"><animateMotion dur="4s" repeatCount="indefinite" begin="1.0s" path="M 120 480 Q 400 300 680 120"/></circle>
+<circle r="10" fill="url(#pS)" opacity="0.15"><animateMotion dur="4s" repeatCount="indefinite" begin="1.5s" path="M 120 480 Q 400 300 680 120"/></circle>
+<circle r="10" fill="url(#pS)" opacity="0.15"><animateMotion dur="4s" repeatCount="indefinite" begin="2.0s" path="M 120 480 Q 400 300 680 120"/></circle>
+<circle r="10" fill="url(#pS)" opacity="0.15"><animateMotion dur="4s" repeatCount="indefinite" begin="2.5s" path="M 120 480 Q 400 300 680 120"/></circle>
+<circle r="10" fill="url(#pS)" opacity="0.15"><animateMotion dur="4s" repeatCount="indefinite" begin="3.0s" path="M 120 480 Q 400 300 680 120"/></circle>
+<circle r="10" fill="url(#pS)" opacity="0.15"><animateMotion dur="4s" repeatCount="indefinite" begin="3.5s" path="M 120 480 Q 400 300 680 120"/></circle>
+<circle r="12" fill="url(#pL)" opacity="0.2"><animateMotion dur="7s" repeatCount="indefinite" path="M 120 480 C 200 200, 400 40, 680 120"/></circle>
+<circle r="12" fill="url(#pL)" opacity="0.2"><animateMotion dur="7s" repeatCount="indefinite" begin="1.0s" path="M 120 480 C 200 200, 400 40, 680 120"/></circle>
+<circle r="12" fill="url(#pL)" opacity="0.2"><animateMotion dur="7s" repeatCount="indefinite" begin="2.0s" path="M 120 480 C 200 200, 400 40, 680 120"/></circle>
+<circle r="12" fill="url(#pL)" opacity="0.2"><animateMotion dur="7s" repeatCount="indefinite" begin="3.0s" path="M 120 480 C 200 200, 400 40, 680 120"/></circle>
+<circle r="12" fill="url(#pL)" opacity="0.2"><animateMotion dur="7s" repeatCount="indefinite" begin="4.0s" path="M 120 480 C 200 200, 400 40, 680 120"/></circle>
+<circle r="12" fill="url(#pL)" opacity="0.2"><animateMotion dur="7s" repeatCount="indefinite" begin="5.0s" path="M 120 480 C 200 200, 400 40, 680 120"/></circle>
+<circle r="12" fill="url(#pL)" opacity="0.2"><animateMotion dur="7s" repeatCount="indefinite" begin="6.0s" path="M 120 480 C 200 200, 400 40, 680 120"/></circle>
+</g>
+
+<use href="#antShape" class="ant shortAnt"><animateMotion dur="4s" repeatCount="indefinite" path="M 120 480 Q 400 300 680 120" rotate="auto"/></use>
+<use href="#antShape" class="ant shortAnt"><animateMotion dur="4s" repeatCount="indefinite" begin="0.8s" path="M 120 480 Q 400 300 680 120" rotate="auto"/></use>
+<use href="#antShape" class="ant shortAnt"><animateMotion dur="4s" repeatCount="indefinite" begin="1.6s" path="M 120 480 Q 400 300 680 120" rotate="auto"/></use>
+<use href="#antShape" class="ant shortAnt"><animateMotion dur="4s" repeatCount="indefinite" begin="2.4s" path="M 120 480 Q 400 300 680 120" rotate="auto"/></use>
+<use href="#antShape" class="ant shortAnt"><animateMotion dur="4s" repeatCount="indefinite" begin="3.2s" path="M 120 480 Q 400 300 680 120" rotate="auto"/></use>
+<use href="#antShape" class="ant longAnt"><animateMotion dur="7s" repeatCount="indefinite" begin="0.4s" path="M 120 480 C 200 200, 400 40, 680 120" rotate="auto"/></use>
+<use href="#antShape" class="ant longAnt"><animateMotion dur="7s" repeatCount="indefinite" begin="1.8s" path="M 120 480 C 200 200, 400 40, 680 120" rotate="auto"/></use>
+<use href="#antShape" class="ant longAnt"><animateMotion dur="7s" repeatCount="indefinite" begin="3.2s" path="M 120 480 C 200 200, 400 40, 680 120" rotate="auto"/></use>
+<use href="#antShape" class="ant longAnt"><animateMotion dur="7s" repeatCount="indefinite" begin="4.6s" path="M 120 480 C 200 200, 400 40, 680 120" rotate="auto"/></use>
+<use href="#antShape" class="ant longAnt"><animateMotion dur="7s" repeatCount="indefinite" begin="6.0s" path="M 120 480 C 200 200, 400 40, 680 120" rotate="auto"/></use>
+
+<text x="400" y="570" text-anchor="middle" fill="#b0c4de" font-family="sans-serif" font-size="13">短路径信息素 ↑ 长路径挥发 ↓ 蚂蚁逐渐集中短路径</text>
+</svg>
+<script>
+(function(){
+const svg=document.querySelector('svg');
+const pLayer=document.getElementById('pheromoneLayer');
+const short=[];const long=[];
+for(let i=0;i<pLayer.children.length;i++){
+const c=pLayer.children[i];
+if(c.getAttribute('fill')==='url(#pS)')short.push(c);
+else if(c.getAttribute('fill')==='url(#pL)')long.push(c);
+}
+let t=0;
+const longAnts=document.querySelectorAll('.longAnt');
+let removedCount=0;
+const shortAnts=document.querySelectorAll('.shortAnt');
+let addedCount=0;
+
+setInterval(()=>{
+t+=0.15;
+short.forEach((c,i)=>{
+let base=0.15+i*0.02+Math.min(0.4,t*0.015);
+let val=Math.min(0.85,base+Math.sin(t+i)*0.08);
+c.setAttribute('opacity',val.toFixed(2));
+});
+long.forEach((c,i)=>{
+let base=0.2-i*0.02-Math.min(0.3,t*0.01);
+let val=Math.max(0.01,base+Math.sin(t*0.7+i)*0.04);
+c.setAttribute('opacity',val.toFixed(2));
+});
+
+if(t>8 && removedCount<1){
+longAnts[0].style.display='none';
+removedCount++;
+}
+if(t>16 && removedCount<2){
+longAnts[1].style.display='none';
+removedCount++;
+}
+if(t>24 && removedCount<3){
+longAnts[2].style.display='none';
+removedCount++;
+}
+if(t>32 && removedCount<4){
+longAnts[3].style.display='none';
+removedCount++;
+}
+if(t>40 && removedCount<5){
+longAnts[4].style.display='none';
+removedCount++;
+}
+
+if(t>6 && addedCount<1){
+addShortAnt();
+addedCount++;
+}
+if(t>12 && addedCount<2){
+addShortAnt();
+addedCount++;
+}
+if(t>18 && addedCount<3){
+addShortAnt();
+addedCount++;
+}
+if(t>24 && addedCount<4){
+addShortAnt();
+addedCount++;
+}
+if(t>30 && addedCount<5){
+addShortAnt();
+addedCount++;
+}
+if(t>36 && addedCount<6){
+addShortAnt();
+addedCount++;
+}
+
+function addShortAnt(){
+const newAnt=document.createElementNS('http://www.w3.org/2000/svg','use');
+newAnt.setAttribute('href','#antShape');
+newAnt.setAttribute('class','ant shortAnt');
+const dur=4+Math.random()*0.5;
+const begin=(Math.random()*3).toFixed(2);
+newAnt.innerHTML=`<animateMotion dur="${dur}s" repeatCount="indefinite" begin="${begin}s" path="M 120 480 Q 400 300 680 120" rotate="auto"/>`;
+svg.appendChild(newAnt);
+}
+},250);
+})();
+</script>
+</body>
+</html>
